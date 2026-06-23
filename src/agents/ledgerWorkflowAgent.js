@@ -30,6 +30,8 @@ function looksLikeBareLedgerEntry(text) {
 }
 
 const { getUserState, setUserState, deleteUserState } = require('../config/redis');
+const { getLedgerEntries } = require('../config/database');
+const Fuse = require('fuse.js');
 const {
   handleLedger,
   handleBulkLedger,
@@ -39,9 +41,10 @@ const {
   handleLedgerUndo,
   handleLedgerRedo,
   handleLedgerReceipt,
-  handlePendingLedgerEdit, handlePendingLedgerDelete, handleLedgerAmbiguityConfirmation, handleBulkLedgerAmbiguityConfirmation
+  handlePendingLedgerEdit, handlePendingLedgerDelete, handlePendingLedgerCorrectionConfirm, handleLedgerAmbiguityConfirmation, handleBulkLedgerAmbiguityConfirmation
 } = require('../handlers/ledgerHandler');
 const { safeSendMessage } = require('../utils/messageHelpers');
+const { classifyLedgerFollowup } = require('../services/groqClient');
 
 const BARE_COMMANDS = new Set(['sale', 'sales', 'sell', 'expense', 'expenses', 'ledger', 'bookkeeping', 'record']);
 const END_COMMANDS = new Set(['end', 'stop', 'cancel', 'quit']);
@@ -82,6 +85,96 @@ function looksLikeReport(text) {
   return /\b(report|summary|balance|profit|loss)\b/i.test(text);
 }
 
+
+function ledgerRefFromEntry(entry) {
+  const id = String(entry?.id || '');
+  return id ? `L${id.slice(0, 6).toUpperCase()}` : '';
+}
+
+function looksLikeLedgerErrorComplaint(text) {
+  const raw = String(text || '').trim().toLowerCase();
+  return /\b(error|mistake|wrong|not correct|incorrect|you missed|misunderstood|i meant|i mean|change|correct|correction|wait|oh|look|unit price|price is|total should|qty should|quantity should)\b/i.test(raw);
+}
+
+
+function parseMoneyCorrectionAmount(text) {
+  const raw = String(text || '').toLowerCase();
+
+  const kMatch = raw.match(/(\d+(?:\.\d+)?)\s*k\b/);
+  if (kMatch) return Number(kMatch[1]) * 1000;
+
+  const m = raw.match(/(?:unit price|price|per|each|one|na)\D*(\d[\d,]*)/i);
+  if (m) return Number(String(m[1]).replace(/,/g, ''));
+
+  return 0;
+}
+
+function matchCorrectionEntry(entries, complaint) {
+  const raw = String(complaint || '').toLowerCase();
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const e of entries || []) {
+    const item = String(e.item || '').toLowerCase();
+    const words = item.split(/\s+/).filter(w => w.length >= 4);
+
+    let score = 0;
+    if (item && raw.includes(item)) score += 10;
+
+    for (const w of words) {
+      if (raw.includes(w)) score += 4;
+      // ground should match grounded
+      if (w.endsWith('ed') && raw.includes(w.replace(/ed$/, ''))) score += 3;
+    }
+
+    if (score > bestScore) {
+      best = e;
+      bestScore = score;
+    }
+  }
+
+  return bestScore >= 3 ? best : null;
+}
+
+
+async function findLedgerEntryByFuzzyRef(userId, rawRef) {
+  const wanted = String(rawRef || '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase();
+
+  if (!wanted || !wanted.startsWith('L')) return null;
+
+  const entries = await getLedgerEntries(userId, 50);
+  const candidates = (Array.isArray(entries) ? entries : []).map(e => ({
+    ...e,
+    generated_ref: ledgerRefFromEntry(e)
+  }));
+
+  const exact = candidates.find(e => e.generated_ref === wanted);
+  if (exact) return { entry: exact, exact: true, wanted };
+
+  const fuse = new Fuse(candidates, {
+    keys: ['generated_ref', 'item'],
+    threshold: 0.35,
+    includeScore: true,
+    ignoreLocation: true
+  });
+
+  const result = fuse.search(wanted)[0];
+
+  if (!result || result.score > 0.35) {
+    return null;
+  }
+
+  return {
+    entry: result.item,
+    exact: false,
+    wanted,
+    score: result.score
+  };
+}
+
 class LedgerWorkflowAgent {
   async process(from, user, message, messageId, agent) {
     const raw = String(message || '').trim();
@@ -98,10 +191,174 @@ class LedgerWorkflowAgent {
       return await handlePendingLedgerDelete(from, user, raw);
     }
 
+    if (activeState && activeState.state === 'pending_ledger_correction_confirm') {
+      return await handlePendingLedgerCorrectionConfirm(from, user, raw);
+    }
+
+    if (activeState && activeState.state === 'pending_ledger_correction') {
+      const entries = Array.isArray(activeState.data?.entries) ? activeState.data.entries : [];
+      const pickedNumber = raw.match(/^\s*(\d+)\s*$/);
+      let picked = null;
+
+      const refMatch = raw.match(/\bL[A-Z0-9]{4,12}\b/i);
+
+      if (/^(yes|y|correct|that one|na that)$/i.test(raw) && entries.length === 1) {
+        picked = entries[0];
+      } else if (pickedNumber) {
+        picked = entries[Number(pickedNumber[1]) - 1];
+      } else if (refMatch) {
+        const ref = refMatch[0].toUpperCase();
+        const found = await findLedgerEntryByFuzzyRef(user.id, ref);
+
+        if (found?.entry) {
+          const actualRef = ledgerRefFromEntry(found.entry);
+
+          if (!found.exact) {
+            await safeSendMessage(
+              from,
+              `I could not find #${found.wanted} exactly. Did you mean #${actualRef}?\n\n${found.entry.quantity} x ${found.entry.item} = ₦${Number(found.entry.total || 0).toLocaleString()}\n\nReply YES to edit this one, or send another reference.`,
+              'ledger_fuzzy_ref_confirm'
+            );
+
+            await setUserState(from, 'pending_ledger_correction', {
+              entries: [found.entry],
+              rawInput: raw,
+              suggestedRef: actualRef,
+              startedAt: Date.now()
+            }, 600);
+
+            return true;
+          }
+
+          await deleteUserState(from);
+          await handleLedgerEdit(from, user, `EDIT ${actualRef}`);
+          return true;
+        }
+
+        await safeSendMessage(from, `I could not find #${ref}. Send the correct reference or reply with the item name.`, 'ledger_ref_not_found');
+        return true;
+      } else {
+        const lowerRaw = raw.toLowerCase();
+        picked = entries.find(e => String(e.item || '').toLowerCase().includes(lowerRaw) || lowerRaw.includes(String(e.item || '').toLowerCase()));
+      }
+
+      if (picked) {
+        const ref = ledgerRefFromEntry(picked);
+        await deleteUserState(from);
+        await handleLedgerEdit(from, user, `EDIT ${ref}`);
+        return true;
+      }
+
+      await safeSendMessage(from, `I hear you. Reply with the entry number, the item name, or the reference like L123ABC.`, 'ledger_correction_pick_invalid');
+      return true;
+    }
+
+    if (looksLikeLedgerErrorComplaint(raw)) {
+      const recent = await getLedgerEntries(user.id, 10);
+      const entries = Array.isArray(recent) ? recent.slice(0, 10) : [];
+
+      if (!entries.length) {
+        await safeSendMessage(from, `I hear you. Send EDIT followed by the reference, for example EDIT L123ABC.`, 'ledger_correction_no_recent');
+        return true;
+      }
+
+      const matched = matchCorrectionEntry(entries, raw);
+
+      if (!matched) {
+        const shortEntries = entries.slice(0, 3);
+        await setUserState(from, 'pending_ledger_correction', {
+          entries: shortEntries,
+          rawInput: raw,
+          startedAt: Date.now()
+        }, 600);
+
+        const lines = shortEntries.map((e, i) => {
+          const item = String(e.item || 'item').slice(0, 32);
+          return `${i + 1}. #${ledgerRefFromEntry(e)}: ${e.quantity} x ${item} = ₦${Number(e.total || 0).toLocaleString()}`;
+        }).join('\n');
+
+        await safeSendMessage(
+          from,
+          `I’m checking the recent ledger records. Which one has the error?\n\n${lines}\n\nReply with the number, like 1 or 2.`,
+          'ledger_correction_pick_entry'
+        );
+        return true;
+      }
+
+      const unitPrice = parseMoneyCorrectionAmount(raw);
+
+      if (!unitPrice) {
+        await handleLedgerEdit(from, user, `EDIT ${ledgerRefFromEntry(matched)}`);
+        return true;
+      }
+
+      const qty = Number(matched.quantity || 1);
+      const total = qty * unitPrice;
+
+      const updates = {
+        quantity: qty,
+        unit_price: unitPrice,
+        total
+      };
+
+      await setUserState(from, 'pending_ledger_correction_confirm', {
+        entryId: matched.id,
+        ref: ledgerRefFromEntry(matched),
+        previous: matched,
+        updates,
+        rawInput: raw,
+        startedAt: Date.now()
+      }, 600);
+
+      await safeSendMessage(
+        from,
+        `I understand. You want to correct #${ledgerRefFromEntry(matched)}:\n\nCurrent:\n${matched.quantity} x ${matched.item} = ₦${Number(matched.total || 0).toLocaleString()}\n\nChange to:\n${qty} x ${matched.item} @ ₦${unitPrice.toLocaleString()} each\nTotal: ₦${total.toLocaleString()}\n\nReply YES to apply, or NO to cancel.`,
+        'ledger_correction_confirm'
+      );
+      return true;
+    }
+
+
     if (text === 'ledger') {
       await setUserState(from, stateKey, { agentId: agent?.id || 'ledger', workflowType: 'ledger', updatedAt: Date.now() }, 86400);
       await safeSendMessage(from, ledgerHelp(agent || { name: 'Alhaji' }), 'ledger_help_fastpath');
       return true;
+    }
+
+    // LLM-first follow-up routing for natural merchant complaints/corrections.
+    if (!/^\s*(edit|delete|report|summary|undo|redo|done|cancel|ledger)\b/i.test(raw)) {
+      try {
+        const recentForIntent = await getLedgerEntries(user.id, 5);
+        const followup = await classifyLedgerFollowup(raw, recentForIntent, activeState);
+
+        if (
+          followup?.intent === 'correction' &&
+          ['high', 'medium'].includes(String(followup.confidence || '').toLowerCase())
+        ) {
+          const entries = Array.isArray(recentForIntent) ? recentForIntent.slice(0, 5) : [];
+
+          await setUserState(from, 'pending_ledger_correction', {
+            entries,
+            rawInput: raw,
+            llmFollowup: followup,
+            startedAt: Date.now()
+          }, 600);
+
+          const lines = entries.slice(0, 3).map((e, i) => {
+            const item = String(e.item || 'item').slice(0, 32);
+            return `${i + 1}. #${ledgerRefFromEntry(e)}: ${e.quantity} x ${item} = ₦${Number(e.total || 0).toLocaleString()}`;
+          }).join('\n');
+
+          await safeSendMessage(
+            from,
+            `${followup.natural_reply || 'I hear you. Let’s find the wrong record.'}\n\nWhich entry should we correct?\n\n${lines}\n\nReply with the number, like 1 or 2.`,
+            'ledger_llm_followup_correction'
+          );
+          return true;
+        }
+      } catch (error) {
+        // Fall through to normal ledger handling if classifier fails.
+      }
     }
 
     // MUST be first: bulk ambiguity confirmation owns the next reply.
