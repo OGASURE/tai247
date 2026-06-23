@@ -1,0 +1,766 @@
+const { createClient } = require('@supabase/supabase-js');
+const { z } = require('zod');
+const config = require('./env');
+const pino = require('pino');
+const { getRedisClient } = require('./redis');
+
+const logger = pino({ level: config.LOG_LEVEL || 'info' });
+
+// Initialize Supabase client
+const supabase = createClient(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { autoRefreshToken: false, persistSession: false }
+});
+
+// =====================================================
+// ZOD VALIDATION SCHEMAS
+// =====================================================
+const UserIdSchema = z.string().uuid();
+const CVIdSchema = z.string().uuid();
+const TicketIdSchema = z.string().uuid();
+const PhoneSchema = z.string().regex(/^[0-9]{10,15}$/);
+const AmountSchema = z.number().positive().max(10000000);
+const ServiceSchema = z.enum(['cv', 'cover_letter', 'ledger_subscription', 'receipt', 'invoice', 'wallet_funding']);
+const TransactionTypeSchema = z.enum(['topup', 'purchase', 'refund', 'referral_bonus', 'subscription']);
+const CVStatusSchema = z.enum(['preview', 'processing', 'paid', 'downloaded', 'expired']);
+const LedgerTypeSchema = z.enum(['sale', 'expense']);
+const TicketStatusSchema = z.enum(['open', 'assigned', 'resolved', 'closed']);
+const FeatureFlagNameSchema = z.string().min(1).max(50);
+const FeatureFlagUpdatesSchema = z.object({
+  is_enabled: z.boolean().optional(),
+  temperature: z.number().min(0).max(1).optional(),
+  enabled_for_roles: z.array(z.string()).optional()
+});
+const SystemConfigKeySchema = z.string().min(1).max(100);
+const CircuitBreakerStateSchema = z.enum(['closed', 'open', 'half_open']);
+const SenderTypeSchema = z.enum(['user', 'admin', 'subadmin', 'system']);
+const IdempotencyKeySchema = z.string().min(10).max(64);
+const AiServiceSchema = z.enum(['cv_builder', 'cover_letter', 'ledger_sale', 'ledger_expense', 'receipt', 'intent_classifier', 'transcription', 'vision']);
+const AiModelSchema = z.enum(['groq_llama_3.3', 'groq_llama_3.1', 'groq_whisper', 'deepseek_chat', 'deepseek_reasoner', 'gemini_flash', 'gemini_pro']);
+const ServiceNameSchema = z.string().min(1).max(100);
+const DaysSchema = z.number().int().min(1).max(365);
+
+// Helper to enforce pagination limits
+function safePagination(limit, offset) {
+  return {
+    limit: Math.min(limit, 1000),
+    offset: Math.max(0, offset)
+  };
+}
+
+// =====================================================
+// CONSTANTS
+// =====================================================
+const ALLOWED_USER_FIELDS = [
+  'full_name', 'email', 'state', 'city', 'preferred_channel'
+];
+
+// =====================================================
+// AI COST BUFFERING (Redis-backed)
+// =====================================================
+const REDIS_QUEUE_PREFIX = config.REDIS_QUEUE_PREFIX || 'tai247';
+const AI_COST_BUFFER_KEY = `${REDIS_QUEUE_PREFIX}:ai_cost_buffer`;
+
+let bufferFlushTimer = null;
+let isFlushing = false;
+
+async function bufferAICost(costRecord) {
+  try {
+    const client = await getRedisClient();
+    await client.lPush(AI_COST_BUFFER_KEY, JSON.stringify(costRecord));
+    await client.expire(AI_COST_BUFFER_KEY, 86400);
+  } catch (error) {
+    logger.error({ error }, 'Failed to buffer AI cost to Redis');
+  }
+}
+
+async function flushCostBuffer() {
+  if (isFlushing) return;
+  isFlushing = true;
+  
+  try {
+    const client = await getRedisClient();
+    const len = await client.lLen(AI_COST_BUFFER_KEY);
+    
+    if (len === 0) {
+      isFlushing = false;
+      return;
+    }
+    
+    const batchSize = Math.min(len, 1000);
+    const items = await client.lRange(AI_COST_BUFFER_KEY, 0, batchSize - 1);
+    await client.lTrim(AI_COST_BUFFER_KEY, batchSize, -1);
+    
+    const records = [];
+    for (const item of items) {
+      try {
+        records.push(JSON.parse(item));
+      } catch (err) {
+        logger.error({ err, item: item.substring(0, 100) }, 'Invalid AI cost buffer item, skipping');
+      }
+    }
+    
+    if (records.length === 0) {
+      isFlushing = false;
+      return;
+    }
+    
+    const { error } = await supabase.from('ai_model_usage').insert(records);
+    if (error) {
+      logger.error({ error, count: records.length }, 'Failed to flush AI cost buffer');
+      for (const record of records) {
+        await client.lPush(AI_COST_BUFFER_KEY, JSON.stringify(record));
+      }
+    } else {
+      logger.info({ count: records.length }, 'AI cost buffer flushed successfully');
+    }
+  } catch (error) {
+    logger.error({ error }, 'Error flushing AI cost buffer');
+  } finally {
+    isFlushing = false;
+  }
+}
+
+function scheduleBufferFlush(delay = 5000) {
+  if (bufferFlushTimer) clearTimeout(bufferFlushTimer);
+  bufferFlushTimer = setTimeout(flushCostBuffer, delay);
+}
+
+// =====================================================
+// HELPER: Timeout wrapper for RPC calls
+// =====================================================
+const withTimeout = (promise, ms, label) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms))
+]);
+
+// =====================================================
+// USER OPERATIONS
+// =====================================================
+
+async function getOrCreateUser(phone, name = null) {
+  PhoneSchema.parse(phone);
+  
+  const { data, error } = await supabase.rpc('atomic_get_or_create_user', {
+    p_phone: phone,
+    p_name: name
+  });
+  if (error) throw new Error(`User operation failed: ${error.message}`);
+  return data;
+}
+
+async function getUserById(userId) {
+  UserIdSchema.parse(userId);
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw new Error(`Failed to fetch user: ${error.message}`);
+  return data;
+}
+
+async function getUserByPhone(phone) {
+  PhoneSchema.parse(phone);
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('phone', phone)
+    .maybeSingle();
+  if (error) throw new Error(`Failed to fetch user: ${error.message}`);
+  return data;
+}
+
+async function updateUser(userId, updates) {
+  UserIdSchema.parse(userId);
+  
+  const safeUpdates = {};
+  for (const [key, value] of Object.entries(updates)) {
+    if (ALLOWED_USER_FIELDS.includes(key)) {
+      safeUpdates[key] = value;
+    }
+  }
+  if (Object.keys(safeUpdates).length === 0) {
+    throw new Error('No allowed fields to update');
+  }
+  safeUpdates.updated_at = new Date().toISOString();
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(safeUpdates)
+    .eq('id', userId)
+    .select()
+    .maybeSingle();
+  if (error) throw new Error(`Failed to update user: ${error.message}`);
+  return data;
+}
+
+async function getAllUsers(limit = 100, offset = 0) {
+  const { limit: safeLimit, offset: safeOffset } = safePagination(limit, offset);
+  
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, phone, email, wallet_balance, subscription_tier, created_at, is_banned')
+    .order('created_at', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+  if (error) throw new Error(`Failed to fetch users: ${error.message}`);
+  return data;
+}
+
+async function getUsersCount() {
+  const { count, error } = await supabase
+    .from('profiles')
+    .select('*', { count: 'exact', head: true });
+  if (error) throw new Error(`Failed to get user count: ${error.message}`);
+  return count;
+}
+
+// =====================================================
+// CV OPERATIONS
+// =====================================================
+
+async function saveCV(userId, cvData, watermarkUrl, templateTier = 'basic') {
+  UserIdSchema.parse(userId);
+  
+  const validTiers = ['basic', 'premium', 'executive'];
+  if (!validTiers.includes(templateTier)) {
+    throw new Error(`Invalid template_tier: ${templateTier}`);
+  }
+
+  const result = await withTimeout(
+    supabase.rpc('atomic_save_cv', {
+      p_user_id: userId,
+      p_cv_data: cvData,
+      p_watermark_url: watermarkUrl,
+      p_template_tier: templateTier
+    }),
+    30000,
+    'saveCV'
+  );
+
+  const { data, error } = result;
+  
+  if (error) {
+    throw new Error(`Failed to save CV: ${error.message}`);
+  }
+  
+  if (!data?.success) {
+    throw new Error(data?.message || 'CV save failed');
+  }
+  
+  return data;
+}
+
+async function updateCVStatus(cvId, status, pdfUrl = null) {
+  CVIdSchema.parse(cvId);
+  CVStatusSchema.parse(status);
+  
+  const updates = { 
+    status,
+    updated_at: new Date().toISOString()
+  };
+  if (pdfUrl) updates.clean_pdf_url = pdfUrl;
+  if (status === 'paid') updates.paid_at = new Date().toISOString();
+  
+  const { data, error } = await supabase
+    .from('cv_orders')
+    .update(updates)
+    .eq('id', cvId)
+    .select()
+    .maybeSingle();
+  if (error) throw new Error(`Failed to update CV: ${error.message}`);
+  return data;
+}
+
+async function getCV(userId, cvId) {
+  UserIdSchema.parse(userId);
+  CVIdSchema.parse(cvId);
+  
+  const { data, error } = await supabase
+    .from('cv_orders')
+    .select('*')
+    .eq('id', cvId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw new Error(`Failed to fetch CV: ${error.message}`);
+  return data;
+}
+
+async function getUserCVs(userId, limit = 50, offset = 0) {
+  UserIdSchema.parse(userId);
+  const { limit: safeLimit, offset: safeOffset } = safePagination(limit, offset);
+  
+  const { data, error } = await supabase
+    .from('cv_orders')
+    .select('id, template_tier, status, amount_paid, created_at, paid_at, cv_data')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+  if (error) throw new Error(`Failed to fetch user CVs: ${error.message}`);
+  return data;
+}
+
+// =====================================================
+// CV LOOKUP BY SHORT ID (for PAY command)
+// Uses ::text casting for UUID prefix matching
+// =====================================================
+async function getCVByShortId(userId, shortId) {
+  UserIdSchema.parse(userId);
+  
+  if (!shortId || shortId.length !== 8) {
+    throw new Error('Invalid short ID: must be 8 characters');
+  }
+  
+  const { data, error } = await supabase
+    .from('cv_orders')
+    .select('id, cv_data, template_tier, status, user_id')
+    .eq('user_id', userId)
+    .filter('id', 'ilike', `${shortId}%`)
+    .maybeSingle();
+  
+  if (error) {
+    logger.error({ error, userId, shortId }, 'Failed to get CV by short ID');
+    throw new Error(`Failed to fetch CV: ${error.message}`);
+  }
+  
+  return data;
+}
+
+// =====================================================
+// WALLET OPERATIONS
+// =====================================================
+
+async function deductWallet(userId, amount, service, idempotencyKey) {
+  UserIdSchema.parse(userId);
+  AmountSchema.parse(amount);
+  ServiceSchema.parse(service);
+  IdempotencyKeySchema.parse(idempotencyKey);
+  
+  const result = await withTimeout(
+    supabase.rpc('atomic_deduct_wallet', {
+      p_user_id: userId,
+      p_amount: amount,
+      p_service: service,
+      p_idempotency_key: idempotencyKey
+    }),
+    10000,
+    'deductWallet'
+  );
+  
+  const { data, error } = result;
+  if (error) throw new Error(`Wallet deduction failed: ${error.message}`);
+  if (!data.success) throw new Error(data.message || 'Insufficient wallet balance');
+  return data;
+}
+
+async function createWalletTransaction(userId, amount, type, service, paystackReference, metadata = {}) {
+  UserIdSchema.parse(userId);
+  AmountSchema.parse(amount);
+  TransactionTypeSchema.parse(type);
+  ServiceSchema.parse(service);
+  
+  try {
+    const { data, error } = await supabase
+      .from('wallet_transactions')
+      .insert([{
+        user_id: userId,
+        amount: amount,
+        type: type,
+        service: service,
+        paystack_reference: paystackReference,
+        status: 'pending',
+        metadata: metadata
+      }])
+      .select()
+      .maybeSingle();
+    
+    if (error) {
+      if (error.code === '23505') {
+        throw new Error('DUPLICATE_TRANSACTION: Transaction already processed');
+      }
+      throw new Error(`Failed to create transaction: ${error.message}`);
+    }
+    return data;
+  } catch (error) {
+    if (error.message.includes('DUPLICATE_TRANSACTION')) throw error;
+    logger.error({ error, userId, paystackReference }, 'Failed to create wallet transaction');
+    throw error;
+  }
+}
+
+async function completeWalletTransaction(reference, status) {
+  if (!reference || reference.length < 5) throw new Error('Valid reference is required');
+  
+  const result = await withTimeout(
+    supabase.rpc('atomic_complete_wallet_transaction', {
+      p_reference: reference,
+      p_status: status
+    }),
+    10000,
+    'completeWalletTransaction'
+  );
+  
+  const { data, error } = result;
+  if (error) throw new Error(`Failed to complete transaction: ${error.message}`);
+  return data;
+}
+
+async function getWalletTransactions(userId, limit = 50, offset = 0) {
+  UserIdSchema.parse(userId);
+  const { limit: safeLimit, offset: safeOffset } = safePagination(limit, offset);
+  
+  const { data, error } = await supabase
+    .from('wallet_transactions')
+    .select('id, amount, type, service, status, paystack_reference, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+  if (error) throw new Error(`Failed to fetch wallet transactions: ${error.message}`);
+  return data;
+}
+
+// =====================================================
+// ATOMIC REFUND WALLET (RPC-based, safe)
+// =====================================================
+async function refundWallet(userId, amount, reason, reference) {
+  UserIdSchema.parse(userId);
+  AmountSchema.parse(amount);
+  
+  const result = await withTimeout(
+    supabase.rpc('atomic_refund_wallet', {
+      p_user_id: userId,
+      p_amount: amount,
+      p_reason: reason,
+      p_reference: reference
+    }),
+    10000,
+    'refundWallet'
+  );
+  
+  const { data, error } = result;
+  
+  if (error) {
+    logger.error({ error, userId, amount, reason, reference }, 'Wallet refund failed');
+    throw new Error(`Wallet refund failed: ${error.message}`);
+  }
+  
+  if (!data?.success) {
+    throw new Error(data?.message || 'Refund failed');
+  }
+  
+  return data;
+}
+
+// =====================================================
+// LEDGER OPERATIONS
+// =====================================================
+
+async function recordLedgerEntry(userId, type, item, quantity, unitPrice, total, rawInput, aiStructured) {
+  UserIdSchema.parse(userId);
+  LedgerTypeSchema.parse(type);
+  
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .insert([{
+      user_id: userId,
+      type: type,
+      item: item,
+      quantity: quantity || 1,
+      unit_price: unitPrice,
+      total: total,
+      raw_input: rawInput,
+      ai_structured: aiStructured,
+      confirmed: true
+    }])
+    .select()
+    .maybeSingle();
+  if (error) throw new Error(`Failed to record ledger entry: ${error.message}`);
+  return data;
+}
+
+async function getLedgerEntries(userId, days = 7, limit = 500, offset = 0) {
+  UserIdSchema.parse(userId);
+  DaysSchema.parse(days);
+  const { limit: safeLimit, offset: safeOffset } = safePagination(limit, offset);
+  
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - days);
+  
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .select('id, type, item, quantity, unit_price, total, created_at')
+    .eq('user_id', userId)
+    .gte('created_at', startDate.toISOString())
+    .order('created_at', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+  if (error) throw new Error(`Failed to fetch ledger entries: ${error.message}`);
+  return data;
+}
+
+// =====================================================
+// SUPPORT TICKET OPERATIONS
+// =====================================================
+
+async function createSupportTicket(userId, userPhone, subject, issueType, message) {
+  UserIdSchema.parse(userId);
+  
+  const { data, error } = await supabase.rpc('atomic_create_support_ticket', {
+    p_user_id: userId,
+    p_user_phone: userPhone,
+    p_subject: subject,
+    p_issue_type: issueType,
+    p_message: message
+  });
+  if (error) throw new Error(`Failed to create support ticket: ${error.message}`);
+  return data;
+}
+
+async function getSupportTickets(status = null, limit = 50, offset = 0) {
+  if (status) TicketStatusSchema.parse(status);
+  const { limit: safeLimit, offset: safeOffset } = safePagination(limit, offset);
+  
+  let query = supabase
+    .from('support_tickets')
+    .select('id, user_id, user_phone, subject, issue_type, status, priority, created_at, resolved_at, profiles(full_name, phone)')
+    .order('created_at', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+  
+  if (status) query = query.eq('status', status);
+  
+  const { data, error } = await query;
+  if (error) throw new Error(`Failed to fetch support tickets: ${error.message}`);
+  return data;
+}
+
+async function updateTicketStatus(ticketId, status, assignedTo = null) {
+  TicketIdSchema.parse(ticketId);
+  TicketStatusSchema.parse(status);
+  if (assignedTo) UserIdSchema.parse(assignedTo);
+  
+  const updates = { 
+    status,
+    updated_at: new Date().toISOString()
+  };
+  if (assignedTo) updates.assigned_to = assignedTo;
+  if (status === 'resolved') updates.resolved_at = new Date().toISOString();
+  
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .update(updates)
+    .eq('id', ticketId)
+    .select()
+    .maybeSingle();
+  if (error) throw new Error(`Failed to update ticket: ${error.message}`);
+  return data;
+}
+
+async function addTicketMessage(ticketId, senderType, message) {
+  TicketIdSchema.parse(ticketId);
+  SenderTypeSchema.parse(senderType);
+  
+  const { data, error } = await supabase.rpc('atomic_add_ticket_message', {
+    p_ticket_id: ticketId,
+    p_sender_type: senderType,
+    p_message: message
+  });
+  if (error) throw new Error(`Failed to add ticket message: ${error.message}`);
+  return data;
+}
+
+async function getTicketMessages(ticketId) {
+  TicketIdSchema.parse(ticketId);
+  
+  const { data, error } = await supabase
+    .from('support_messages')
+    .select('id, sender_type, message, created_at')
+    .eq('ticket_id', ticketId)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(`Failed to fetch ticket messages: ${error.message}`);
+  return data;
+}
+
+// =====================================================
+// AI COST TRACKING (with Redis buffering)
+// =====================================================
+async function recordAICost(userId, service, model, inputTokens, outputTokens, costUsd, latencyMs) {
+  UserIdSchema.parse(userId);
+  AiServiceSchema.parse(service);
+  AiModelSchema.parse(model);
+  
+  const costNgn = costUsd * config.EXCHANGE_RATE_NGN_USD;
+  
+  await bufferAICost({
+    user_id: userId,
+    service: service,
+    ai_model: model,
+    input_tokens: inputTokens,
+    output_tokens: outputTokens,
+    cost_usd: costUsd,
+    cost_ngn: costNgn,
+    latency_ms: latencyMs,
+    created_at: new Date().toISOString()
+  });
+  
+  scheduleBufferFlush();
+}
+
+// =====================================================
+// SYSTEM CONFIGURATION
+// =====================================================
+
+async function getSystemConfig(key) {
+  SystemConfigKeySchema.parse(key);
+  
+  const { data, error } = await supabase
+    .from('system_config')
+    .select('value')
+    .eq('key', key)
+    .maybeSingle();
+  if (error) {
+    logger.error({ error, key }, 'Failed to fetch system config');
+    return null;
+  }
+  return data?.value || null;
+}
+
+async function updateSystemConfig(key, value) {
+  SystemConfigKeySchema.parse(key);
+  
+  const allowedConfigKeys = ['exchange_rate', 'pricing', 'circuit_breakers', 'rate_limits'];
+  if (!allowedConfigKeys.includes(key) && !key.startsWith('pricing_')) {
+    throw new Error(`System config key '${key}' cannot be updated via API`);
+  }
+  
+  const { data, error } = await supabase
+    .from('system_config')
+    .upsert({ key, value, updated_at: new Date().toISOString() })
+    .select()
+    .maybeSingle();
+  if (error) throw new Error(`Failed to update system config: ${error.message}`);
+  return data;
+}
+
+// =====================================================
+// FEATURE FLAGS
+// =====================================================
+
+async function getFeatureFlag(featureName, defaultValue = false) {
+  FeatureFlagNameSchema.parse(featureName);
+  
+  const { data, error } = await supabase
+    .from('feature_flags')
+    .select('is_enabled, temperature, enabled_for_roles')
+    .eq('feature_name', featureName)
+    .maybeSingle();
+  if (error) {
+    logger.error({ error, featureName }, 'Failed to fetch feature flag');
+    return { is_enabled: defaultValue, feature_name: featureName };
+  }
+  return data || { is_enabled: defaultValue, feature_name: featureName };
+}
+
+async function updateFeatureFlag(featureName, updates) {
+  FeatureFlagNameSchema.parse(featureName);
+  const validatedUpdates = FeatureFlagUpdatesSchema.parse(updates);
+  
+  const { data, error } = await supabase
+    .from('feature_flags')
+    .upsert({ feature_name: featureName, ...validatedUpdates, updated_at: new Date().toISOString() })
+    .select()
+    .maybeSingle();
+  if (error) throw new Error(`Failed to update feature flag: ${error.message}`);
+  return data;
+}
+
+// =====================================================
+// CIRCUIT BREAKERS
+// =====================================================
+
+async function getCircuitBreakerState(serviceName) {
+  ServiceNameSchema.parse(serviceName);
+  
+  try {
+    const { data, error } = await supabase
+      .from('circuit_breakers')
+      .select('state, failure_count, last_failure_at, next_attempt_at')
+      .eq('service_name', serviceName)
+      .maybeSingle();
+    
+    if (error) throw error;
+    return data || { state: 'closed', failure_count: 0, degraded: false };
+  } catch (error) {
+    logger.error({ error, serviceName }, 'Failed to fetch circuit breaker state - using degraded mode');
+    return { state: 'closed', failure_count: 0, degraded: true };
+  }
+}
+
+async function updateCircuitBreakerState(serviceName, state, failureCount, lastFailureAt = null, nextAttemptAt = null) {
+  ServiceNameSchema.parse(serviceName);
+  CircuitBreakerStateSchema.parse(state);
+  
+  const updates = {
+    service_name: serviceName,
+    state: state,
+    failure_count: failureCount,
+    last_failure_at: lastFailureAt,
+    updated_at: new Date().toISOString()
+  };
+  if (nextAttemptAt) updates.next_attempt_at = nextAttemptAt;
+  if (lastFailureAt === null && state === 'closed') updates.last_success_at = new Date().toISOString();
+  
+  const { error } = await supabase
+    .from('circuit_breakers')
+    .upsert(updates, { onConflict: 'service_name' });
+  
+  if (error) throw new Error(`Failed to update circuit breaker: ${error.message}`);
+}
+
+// =====================================================
+// EXPORTS
+// =====================================================
+module.exports = {
+  // User operations
+  getOrCreateUser,
+  getUserById,
+  getUserByPhone,
+  updateUser,
+  getAllUsers,
+  getUsersCount,
+  // CV operations
+  saveCV,
+  updateCVStatus,
+  getCV,
+  getUserCVs,
+  getCVByShortId,
+  // Wallet operations
+  deductWallet,
+  createWalletTransaction,
+  completeWalletTransaction,
+  getWalletTransactions,
+  refundWallet,
+  // Ledger operations
+  recordLedgerEntry,
+  getLedgerEntries,
+  // Support operations
+  createSupportTicket,
+  getSupportTickets,
+  updateTicketStatus,
+  addTicketMessage,
+  getTicketMessages,
+  // AI tracking
+  recordAICost,
+  flushCostBuffer,
+  // System config
+  getSystemConfig,
+  updateSystemConfig,
+  // Feature flags
+  getFeatureFlag,
+  updateFeatureFlag,
+  // Circuit breakers
+  getCircuitBreakerState,
+  updateCircuitBreakerState
+};
+
+// Export supabase for health checks
+module.exports.supabase = supabase;

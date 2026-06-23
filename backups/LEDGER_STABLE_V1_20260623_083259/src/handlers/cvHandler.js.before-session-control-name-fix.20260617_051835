@@ -1,0 +1,426 @@
+const { getQueue } = require('../config/queue');
+const { setUserState, getUserState, deleteUserState } = require('../config/redis');
+const { safeSendMessage, safeQueueAdd } = require('../utils/messageHelpers');
+const logger = require('../utils/logger');
+
+const CV_DONE_WORDS = new Set([
+  'done', 'preview', 'generate', 'generate cv', 'create cv',
+  'make cv', 'finish', 'continue', 'skip'
+]);
+
+function normalizeText(value) {
+  return String(value || '').trim();
+}
+
+function detectLanguageAndTone(text) {
+  const lower = normalizeText(text).toLowerCase();
+  const words = lower.split(/\s+/).filter(Boolean);
+
+  const pidginScore = ['dey', 'na', 'abeg', 'oya', 'wetin', 'sabi', 'don', 'make', 'no', 'sha'].filter(w => words.includes(w)).length;
+  const hausaScore = ['sunana', 'ina', 'kina', 'suna', 'aiki', 'shekara', 'sannu'].filter(w => words.includes(w)).length;
+  const yorubaScore = ['oruko', 'mi', 'ni', 'mo', 'ngbe', 'n', 'ta', 'se', 'eku'].filter(w => words.includes(w)).length;
+  const igboScore = ['aha', 'm', 'bu', 'na', 'aruru', 'oru', 'kedu'].filter(w => words.includes(w)).length;
+
+  let language = 'english';
+  const scores = { pidgin: pidginScore, hausa: hausaScore, yoruba: yorubaScore, igbo: igboScore };
+  const best = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
+  if (best && best[1] > 0) language = best[0];
+
+  const frustrated = /\b(tired|confused|hard|difficult|stress|annoying|not working|again|i don't know|i dont know)\b/i.test(lower);
+  const unsure = /\b(maybe|not sure|i think|i don't remember|i dont remember|can't remember|cant remember|no idea)\b/i.test(lower);
+  const formal = /\b(please|sir|ma|thank you|kindly)\b/i.test(lower);
+
+  return {
+    language,
+    tone: {
+      formality: formal ? 'formal' : 'casual',
+      frustrated,
+      unsure
+    }
+  };
+}
+
+function inferStrengths(text) {
+  const lower = normalizeText(text).toLowerCase();
+  const strengths = new Set();
+
+  const maps = [
+    { re: /\b(sell|selling|sales|shop|store|provision|provisions|market|trader|business)\b/i, skills: ['Customer Service', 'Sales', 'Stock Management'] },
+    { re: /\b(teacher|teaching|tutor|lesson|school)\b/i, skills: ['Teaching', 'Communication', 'Lesson Planning'] },
+    { re: /\b(driver|driving|delivery|transport)\b/i, skills: ['Time Management', 'Navigation', 'Customer Service'] },
+    { re: /\b(cleaner|cleaning|househelp|domestic)\b/i, skills: ['Attention to Detail', 'Time Management', 'Reliability'] },
+    { re: /\b(hair|barber|salon|makeup|beauty)\b/i, skills: ['Customer Service', 'Creativity', 'Attention to Detail'] },
+    { re: /\b(cook|chef|kitchen|catering|food)\b/i, skills: ['Food Preparation', 'Time Management', 'Food Safety'] },
+    { re: /\b(secretary|office|computer|typing|admin)\b/i, skills: ['Administration', 'Computer Literacy', 'Organization'] },
+    { re: /\b(security|guard)\b/i, skills: ['Observation', 'Discipline', 'Safety Awareness'] },
+    { re: /\b(manager|supervisor|leader|manage)\b/i, skills: ['Leadership', 'Team Coordination', 'Problem Solving'] }
+  ];
+
+  for (const item of maps) {
+    if (item.re.test(lower)) item.skills.forEach(s => strengths.add(s));
+  }
+
+  return Array.from(strengths).slice(0, 8);
+}
+
+function detectStuckOrUnsure(text) {
+  const lower = normalizeText(text).toLowerCase();
+  return /\b(i don't know|i dont know|don't know|dont know|i don't remember|i dont remember|can't remember|cant remember|not sure|no idea|skip)\b/i.test(lower);
+}
+
+function extractCVClues(text) {
+  const value = normalizeText(text);
+
+  const clues = {
+    name: null,
+    location: null,
+    hasWork: false,
+    hasEducation: false,
+    hasContact: false,
+    strengths: inferStrengths(value),
+    languageTone: detectLanguageAndTone(value),
+    stuckOrUnsure: detectStuckOrUnsure(value)
+  };
+
+  const namePatterns = [
+    /\bmy name is\s+([a-zA-Z][a-zA-Z .'-]{1,60})/i,
+    /\bmy name be\s+([a-zA-Z][a-zA-Z .'-]{1,60})/i,
+    /\bi am\s+([a-zA-Z][a-zA-Z .'-]{1,60})/i,
+    /\bi'm\s+([a-zA-Z][a-zA-Z .'-]{1,60})/i,
+    /\bsunana\s+([a-zA-Z][a-zA-Z .'-]{1,60})/i,
+    /\boruko mi ni\s+([a-zA-Z][a-zA-Z .'-]{1,60})/i,
+    /\bname\s*[:\-]\s*([a-zA-Z][a-zA-Z .'-]{1,60})/i
+  ];
+
+  for (const pattern of namePatterns) {
+    const match = value.match(pattern);
+    if (match?.[1]) {
+      clues.name = match[1]
+        .replace(/\b(and|from|i live|i work|i sell|selling|sell|work|worked|have|has|dey|for)\b.*$/i, '')
+        .trim()
+        .replace(/\s+/g, ' ');
+      break;
+    }
+  }
+
+  const locationPatterns = [
+    /\bi live in\s+([^.,\n]{2,80})/i,
+    /\bi stay in\s+([^.,\n]{2,80})/i,
+    /\bi dey\s+(?:stay|live)\s+(?:for|in)\s+([^.,\n]{2,80})/i,
+    /\bi am from\s+([^.,\n]{2,80})/i,
+    /\blocation\s*[:\-]\s*([^.,\n]{2,80})/i,
+    /\baddress\s*[:\-]\s*([^.,\n]{2,80})/i,
+    /\bfor\s+([A-Z][a-zA-Z ]{2,60})$/i
+  ];
+
+  for (const pattern of locationPatterns) {
+    const match = value.match(pattern);
+    if (match?.[1]) {
+      clues.location = match[1].trim().replace(/\s+/g, ' ');
+      break;
+    }
+  }
+
+  clues.hasContact =
+    /(\+?\d[\d\s-]{7,})/.test(value) ||
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(value);
+
+  clues.hasEducation =
+    /\b(school|waec|neco|nabteb|university|polytechnic|college|certificate|degree|diploma|ssce|bsc|ond|hnd|msc)\b/i.test(value);
+
+  clues.hasWork =
+    /\b(work|worked|sell|selling|business|apprentice|teacher|driver|tailor|hair|barber|security|cashier|sales|shop|store|provision|provisions|cleaner|cook|manager|supervisor|aiki|sana'a)\b/i.test(value);
+
+  return clues;
+}
+
+function mergeExtracted(existing = {}, clues = {}) {
+  const oldStrengths = Array.isArray(existing.strengths) ? existing.strengths : [];
+  const newStrengths = Array.isArray(clues.strengths) ? clues.strengths : [];
+
+  return {
+    name: existing.name || clues.name || null,
+    location: existing.location || clues.location || null,
+    hasWork: Boolean(existing.hasWork || clues.hasWork),
+    hasEducation: Boolean(existing.hasEducation || clues.hasEducation),
+    hasContact: Boolean(existing.hasContact || clues.hasContact),
+    strengths: Array.from(new Set([...oldStrengths, ...newStrengths])).slice(0, 10),
+    language: clues.languageTone?.language || existing.language || 'english',
+    tone: clues.languageTone?.tone || existing.tone || { formality: 'casual', frustrated: false, unsure: false },
+    stuckCount: Number(existing.stuckCount || 0) + (clues.stuckOrUnsure ? 1 : 0)
+  };
+}
+
+function langText(lang, key) {
+  const t = {
+    english: {
+      noted: 'Good, I’ve noted that.',
+      noPressure: 'No pressure. Send only what you remember.',
+      done: 'You can type DONE when you want me to prepare your CV preview.'
+    },
+    pidgin: {
+      noted: 'Good, I don note am.',
+      noPressure: 'No pressure. Send wetin you remember.',
+      done: 'You fit type DONE when you want make I prepare your CV preview.'
+    },
+    hausa: {
+      noted: 'To, na ji.',
+      noPressure: 'Ba matsala. Ki turo abin da kika tuna.',
+      done: 'Ki rubuta DONE idan kina so in shirya CV preview.'
+    },
+    yoruba: {
+      noted: 'O dara, mo ti gbọ.',
+      noPressure: 'Ko si wahala. Fi ohun ti o ranti ranṣẹ.',
+      done: 'O le ko DONE ti o ba fe ki n pese CV preview.'
+    },
+    igbo: {
+      noted: 'Ọ dị mma, ahụrụ m ya.',
+      noPressure: 'Nsogbu adịghị. Ziga ihe ị chetara.',
+      done: 'Dee DONE mgbe ịchọrọ ka m kwadebe CV preview.'
+    }
+  };
+
+  return (t[lang] || t.english)[key] || t.english[key];
+}
+
+function buildProgressSummary(extracted = {}) {
+  const items = [];
+
+  if (extracted.name) items.push(`✓ Name: ${extracted.name}`);
+  if (extracted.location) items.push(`✓ Location: ${extracted.location}`);
+  if (extracted.hasWork) items.push(`✓ Work/business background noted`);
+  if (extracted.hasEducation) items.push(`✓ Education/certificate details noted`);
+  if (extracted.hasContact) items.push(`✓ Contact details noted`);
+  if (Array.isArray(extracted.strengths) && extracted.strengths.length) {
+    items.push(`✓ Strengths: ${extracted.strengths.slice(0, 4).join(', ')}`);
+  }
+
+  if (items.length < 2) return '';
+  return `\n\nSo far I have:\n${items.join('\n')}`;
+}
+
+function getStrengthSentence(extracted = {}, lang = 'english') {
+  const strengths = Array.isArray(extracted.strengths) ? extracted.strengths.slice(0, 3) : [];
+  if (!strengths.length) return '';
+
+  if (lang === 'pidgin') {
+    return `\n\nThat one show say you get ${strengths.join(', ')}. I go highlight am well for your CV.`;
+  }
+
+  return `\n\nThat shows ${strengths.join(', ')}. I’ll highlight those strengths in your CV.`;
+}
+
+function getNextGentleQuestion(extracted = {}) {
+  const lang = extracted.language || 'english';
+
+  if (extracted.stuckCount >= 2) {
+    return `\n\nWe can work with what you already have. Type DONE and I’ll prepare the best CV draft possible.`;
+  }
+
+  if (!extracted.name) {
+    return lang === 'pidgin'
+      ? `\n\nWhich name make I put for the CV? You fit type only the name, or type SKIP.`
+      : `\n\nWhat name should I put on the CV? You can type only the name, or type SKIP.`;
+  }
+
+  if (!extracted.hasWork) {
+    return lang === 'pidgin'
+      ? `\n\nYou dey work, run business, or you don do any work before? Even informal work dey okay.`
+      : `\n\nDo you currently work, run a business, or have any previous work experience? Even informal work is okay.`;
+  }
+
+  if (!extracted.hasEducation) {
+    return lang === 'pidgin'
+      ? `\n\nYou get school, certificate, training, or apprenticeship make I add? If you no remember date, no wahala.`
+      : `\n\nDo you have any school, certificate, training, or apprenticeship I should add? If you don't remember dates, that's fine.`;
+  }
+
+  if (!extracted.hasContact) {
+    return lang === 'pidgin'
+      ? `\n\nYou fit send phone number, email, or location if you want am for the CV. You fit skip anyone.`
+      : `\n\nYou can also send phone number, email, or location if you want them on the CV. You may skip any one you don't want to include.`;
+  }
+
+  return `\n\n${langText(lang, 'done')}`;
+}
+
+function buildConsultantReply(text, extracted = {}, isFirstInput = false) {
+  const clues = extractCVClues(text);
+  const lang = extracted.language || clues.languageTone?.language || 'english';
+
+  let opening = langText(lang, 'noted');
+
+  if (clues.name) {
+    opening = lang === 'pidgin'
+      ? `Okay ${clues.name}, I don note am.`
+      : `Okay ${clues.name}, I’ve noted that.`;
+  } else if (clues.location) {
+    opening = lang === 'pidgin'
+      ? `Nice, I don note your location as ${clues.location}.`
+      : `Nice, I’ve noted your location as ${clues.location}.`;
+  } else if (clues.hasWork) {
+    opening = lang === 'pidgin'
+      ? `That one useful. I don note your work/business background.`
+      : `That’s useful. I’ve noted your work/business background.`;
+  } else if (clues.hasEducation) {
+    opening = lang === 'pidgin'
+      ? `Good. I don note your school/certificate details.`
+      : `Great, I’ve noted your education/certificate details.`;
+  } else if (clues.hasContact) {
+    opening = lang === 'pidgin'
+      ? `Good, I don note your contact details.`
+      : `Good, I’ve noted your contact details.`;
+  }
+
+  let reassurance = isFirstInput
+    ? `\n\nDon’t worry, you don’t need to arrange it perfectly. I’ll organize it for you.`
+    : `\n\n${langText(lang, 'noPressure')}`;
+
+  if (clues.stuckOrUnsure) {
+    reassurance = lang === 'pidgin'
+      ? `\n\nNo wahala. Many people no remember exact dates or details. We go use wetin you remember.`
+      : `\n\nNo problem. Many people don’t remember exact dates or details. We’ll work with what you remember.`;
+  }
+
+  return (
+    opening +
+    getStrengthSentence(extracted, lang) +
+    reassurance +
+    buildProgressSummary(extracted) +
+    getNextGentleQuestion(extracted)
+  );
+}
+
+function getFriendlyStartMessage() {
+  return (
+    `👋 Great, I’ll help you build your CV.\n\n` +
+    `You can send anything you have:\n\n` +
+    `📝 Text about yourself\n` +
+    `🎤 Voice note\n` +
+    `📷 Photo of certificates\n` +
+    `📄 Old CV or document\n` +
+    `💼 Work history\n` +
+    `🎓 School details\n\n` +
+    `Don’t worry if some details are missing.\n` +
+    `You can type SKIP anytime.\n\n` +
+    `Send whatever you have, and I’ll organize it for you.`
+  );
+}
+
+async function queueCVGeneration(from, user, combinedInput, messageId) {
+  const queue = getQueue();
+  if (!queue) throw new Error('Queue unavailable');
+
+  await safeQueueAdd(
+    queue,
+    'cv-generation',
+    { from, userId: user.id, userInput: combinedInput, messageId },
+    { jobId: `cv-generation-${String(messageId).replace(/[^a-zA-Z0-9_-]/g, '-')}` }
+  );
+}
+
+async function handleCVIntent(from, user, userInput, messageId, cvFeature) {
+  if (!cvFeature?.is_enabled) {
+    await safeSendMessage(from, '📄 CV service is temporarily unavailable. Please try again later.', 'cv_disabled');
+    return;
+  }
+
+  await setUserState(from, 'cv_intake', {
+    entries: [],
+    extracted: {
+      name: null,
+      location: null,
+      hasWork: false,
+      hasEducation: false,
+      hasContact: false,
+      strengths: [],
+      language: 'english',
+      tone: { formality: 'casual', frustrated: false, unsure: false },
+      stuckCount: 0
+    },
+    startedAt: Date.now()
+  }, 86400);
+
+  await safeSendMessage(from, getFriendlyStartMessage(), 'cv_intake_started');
+}
+
+async function handleCVIntake(from, user, processedInput, messageId, cvFeature) {
+  const userState = await getUserState(from);
+  if (!userState || userState.state !== 'cv_intake') {
+    return false;
+  }
+
+  if (!cvFeature?.is_enabled) {
+    await deleteUserState(from);
+    await safeSendMessage(from, '📄 CV service is temporarily unavailable. Please try again later.', 'cv_disabled');
+    return true;
+  }
+
+  const text = normalizeText(processedInput);
+  const lower = text.toLowerCase();
+
+  const currentEntries = Array.isArray(userState.data?.entries)
+    ? userState.data.entries
+    : [];
+
+  if (CV_DONE_WORDS.has(lower)) {
+    if (currentEntries.length === 0) {
+      await safeSendMessage(
+        from,
+        `No problem, but I need at least a little information to start.\n\n` +
+          `You can send just something like:\n` +
+          `"My name is Aisha, I sell provisions"` +
+          `\n\nOr send a voice note.`,
+        'cv_intake_needs_input'
+      );
+      return true;
+    }
+
+    const combinedInput = currentEntries.join('\n\n');
+
+    try {
+      await queueCVGeneration(from, user, combinedInput, messageId);
+      await deleteUserState(from);
+      await safeSendMessage(
+        from,
+        `Perfect. I’ll prepare your CV draft now.\n\n` +
+          `If some details are missing, I’ll still make the best version possible.`,
+        'cv_generation_started'
+      );
+    } catch (error) {
+      logger.error({ error: error.message, messageId }, 'Failed to queue CV from intake');
+      await safeSendMessage(from, '❌ CV service is busy. Please try again shortly.', 'cv_queue_failed');
+    }
+
+    return true;
+  }
+
+  if (!text) {
+    await safeSendMessage(from, 'Please send any detail you have, or type DONE if you are ready.', 'cv_empty_input');
+    return true;
+  }
+
+  const nextEntries = [...currentEntries, text].slice(-20);
+  const clues = extractCVClues(text);
+  const extracted = mergeExtracted(userState.data?.extracted, clues);
+
+  await setUserState(from, 'cv_intake', {
+    ...userState.data,
+    entries: nextEntries,
+    extracted,
+    updatedAt: Date.now()
+  }, 86400);
+
+  await safeSendMessage(
+    from,
+    buildConsultantReply(text, extracted, currentEntries.length === 0),
+    currentEntries.length === 0 ? 'cv_intake_first_input' : 'cv_intake_more_input'
+  );
+
+  return true;
+}
+
+module.exports = {
+  handleCVIntent,
+  handleCVIntake
+};
