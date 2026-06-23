@@ -708,6 +708,13 @@ Rules:
 - Do not invent item names.
 - Preserve item wording if unsure.
 - Extract multiple entries from "and", commas, line breaks, or natural listing.
+- CRITICAL ITEM/QUANTITY RULE:
+  If user writes ITEM + NUMBER + UNIT + PRICE, the NUMBER is quantity and UNIT is packaging/unit, not item name.
+  "Grounded Pepper 4 pack for 16000" => item="Grounded Pepper", quantity=4, amount=16000, amount_mode="group_total"
+  "Grounded Pepper 4 packs for 16000" => item="Grounded Pepper", quantity=4, amount=16000, amount_mode="group_total"
+  "Milo 2 cartons @ 25000" => item="Milo", quantity=2, amount=25000, amount_mode="unit_price"
+  "Yellow Rice one bag for 40000" => item="Yellow Rice", quantity=1, amount=40000, amount_mode="group_total"
+  NEVER output item="Grounded Pepper 4 pack" with quantity=1.
 - If amount means each/per/@/x/for one, amount_mode = "unit_price".
 - The symbols @ and x ALWAYS mean unit price when used like item qty @ price or item qty x price.
 - The words each, per, apiece, unit, rate ALWAYS mean unit price.
