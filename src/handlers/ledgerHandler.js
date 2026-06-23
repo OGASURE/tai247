@@ -111,8 +111,8 @@ function parseFriendlyEditInput(input) {
   m = text.match(/(?:total|amount|change total|set total)\s*(?:to|as)?\s*₦?\s*([0-9,.]+)/i);
   if (m) updates.total = Number(m[1].replace(/,/g, ''));
 
-  m = text.match(/(?:price|unit price|unit_price)\s*(?:to|as)?\s*₦?\s*([0-9,.]+)/i);
-  if (m) updates.unit_price = Number(m[1].replace(/,/g, ''));
+  m = text.match(/(?:price|unit price|unit_price|price per one|per one|each|per item)\s*(?:to|as|is)?\s*₦?\s*([0-9,.]+k?)/i);
+  if (m) updates.unit_price = parseMoneyLike(m[1]);
 
   m = text.match(/(?:type)\s+(?:to|as)\s*(sale|sales|expense|expenses)/i);
   if (m) updates.type = m[1].toLowerCase().startsWith('expense') ? 'expense' : 'sale';

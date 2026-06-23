@@ -1,7 +1,7 @@
 
 function looksLikePostSaveLedgerCorrection(text) {
   const raw = String(text || '').trim().toLowerCase();
-  return /\b(wrong|mistake|error|there is an error|look there is an error|no|not correct|incorrect|why|why did|i meant|i mean|change it|correct it|that is not|na wrong)\b/i.test(raw);
+  return /\b(wrong|mistake|error|look there is an error|there is an error|there is an error|look there is an error|no|not correct|incorrect|why|why did|i meant|i mean|change it|correct it|that is not|na wrong)\b/i.test(raw);
 }
 
 
@@ -29,7 +29,7 @@ function looksLikeBareLedgerEntry(text) {
   return chunkLooksLedger(raw);
 }
 
-const { setUserState, deleteUserState } = require('../config/redis');
+const { getUserState, setUserState, deleteUserState } = require('../config/redis');
 const {
   handleLedger,
   handleBulkLedger,
@@ -88,6 +88,16 @@ class LedgerWorkflowAgent {
     const text = raw.toLowerCase();
     const stateKey = sessionState(agent || { id: 'ledger' });
 
+    const activeState = await getUserState(from);
+
+    if (activeState && activeState.state === 'pending_ledger_edit') {
+      return await handlePendingLedgerEdit(from, user, raw);
+    }
+
+    if (activeState && activeState.state === 'pending_ledger_delete') {
+      return await handlePendingLedgerDelete(from, user, raw);
+    }
+
     if (text === 'ledger') {
       await setUserState(from, stateKey, { agentId: agent?.id || 'ledger', workflowType: 'ledger', updatedAt: Date.now() }, 86400);
       await safeSendMessage(from, ledgerHelp(agent || { name: 'Alhaji' }), 'ledger_help_fastpath');
@@ -95,6 +105,23 @@ class LedgerWorkflowAgent {
     }
 
     // MUST be first: bulk ambiguity confirmation owns the next reply.
+    if (/^edit\s+L[A-Z0-9]+/i.test(raw)) {
+      return await handleLedgerEdit(from, user, raw);
+    }
+
+    if (/^delete\s+L[A-Z0-9]+/i.test(raw)) {
+      return await handleLedgerDelete(from, user, raw);
+    }
+
+    if (/\b(error|mistake|wrong|not correct|incorrect|i meant|i mean|unit price|price is|total should|quantity should|qty should|there is an error|look there is an error)\b/i.test(raw)) {
+      await safeSendMessage(
+        from,
+        `I hear you. Let’s correct the last ledger entry.\n\nPlease tell me the exact change, for example:\n• edit LB4E531\n• unit price for Grounded Pepper is 4000\n• quantity is 4\n• total is 16000\n• delete LB4E531`,
+        'ledger_error_correction_prompt'
+      );
+      return true;
+    }
+
     if (await handleBulkLedgerAmbiguityConfirmation(from, user, raw)) {
       return true;
     }
