@@ -1,0 +1,22 @@
+const { handleLedger, handleReport } = require('../handlers/ledgerHandler');
+
+class LedgerWorkflowAgent {
+  async process(from, user, message, messageId, agent) {
+    const text = String(message || '').trim().toLowerCase();
+
+    if (text.includes('report') || text.includes('summary') || text.includes('balance')) {
+      await handleReport(from, user);
+      return true;
+    }
+
+    if (text.includes('expense') || text.includes('bought') || text.includes('buy')) {
+      await handleLedger(from, user, message, 'expense');
+      return true;
+    }
+
+    await handleLedger(from, user, message, 'sales');
+    return true;
+  }
+}
+
+module.exports = new LedgerWorkflowAgent();

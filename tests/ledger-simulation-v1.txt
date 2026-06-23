@@ -1,0 +1,55 @@
+# TAI247 LEDGER SIMULATION V1
+
+## Basic sales
+1. coke 5 1000
+2. coke 5 @ 1000
+3. coke 5 x 1000
+4. coke 5 each 1000
+5. bread 10 for 15000
+6. 25 packs 40000
+7. 25 packs indomie 40000
+8. indomie 25 packs 40000
+9. rice 1 bag 85000
+10. Milo 2 cartons @ 25000
+
+## Multi-entry
+11. coke 5 1000 and bread 10 for 15000
+12. coke 5 1000, bread 10 15000, rice 1 bag 85000
+13. Gumbid 10 1000 and COOKINGBee 10 for 150000, 25 packs 50000
+14. Mo ta eja 4 each 15000, Coke 5 1000
+15. I sold one bag of Yellow Rice for 40000, Grounded Pepper 4 pack for 16000
+
+## Pidgin
+16. Now now na im I sell 25packs can Kokoro Egg 40000 and 10 loafs of medium Jumba bread 15000
+17. I just sell Elubo one plastic 3000, Lighter 3pcs 300, 5L keg Groundnut oil for 55000
+18. I come sell Coke 5 1000
+19. Na now I sell 20packs indomie noodle 30000 and 40 loafs long samad bread 80000
+20. I sell Brother cutter 5pcs for 20000
+
+## Yoruba
+21. Mo ta eja 4 each 15000
+22. Mo ta eja 4 15000
+23. Mo ra epo 2 kegs 60000
+24. Mo ta garri 3 bags 90000
+25. Mo san owo transport 3000
+
+## Expenses
+26. expense transport 3000
+27. I bought 1 dozen packaging bags for 500
+28. bought 5 bags cement total 75000
+29. I paid shop rent 120000
+30. I bought fuel 15000
+
+## Missing item
+31. 25 packs 40000
+32. 10 pcs 5000
+33. 4 cartons 30000
+34. 2 bags 15000
+35. 5 crates 20000
+
+## Reports/commands
+36. REPORT
+37. LAST 10
+38. DONE
+39. ledger
+40. END

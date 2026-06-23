@@ -1,0 +1,606 @@
+const Groq = require('groq-sdk');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+const axios = require('axios');
+const { z } = require('zod');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const config = require('../config/env');
+const pino = require('pino');
+const { checkCircuitBreaker, recordSuccess, recordFailure } = require('./circuitBreaker');
+const { recordAICost } = require('../config/database');
+
+const logger = pino({ level: config.LOG_LEVEL || 'info' });
+
+// Initialize AI clients
+const groq = new Groq({ apiKey: config.GROQ_API_KEY });
+const genAI = new GoogleGenerativeAI(config.GEMINI_API_KEY);
+
+// =====================================================
+// ZOD VALIDATION SCHEMAS
+// =====================================================
+const CVDataSchema = z.object({
+  name: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  location: z.string().nullable(),
+  professional_summary: z.string(),
+  work_experience: z.array(z.object({
+    company: z.string(),
+    role: z.string(),
+    years: z.string(),
+    achievements: z.array(z.string()),
+    generated: z.boolean().optional()
+  })),
+  skills: z.array(z.string()),
+  education: z.array(z.object({
+    institution: z.string(),
+    degree: z.string(),
+    year: z.string(),
+    generated: z.boolean().optional()
+  })),
+  template_tier: z.enum(['basic', 'premium', 'executive']).optional(),
+  generated_fields: z.array(z.string()).optional(),
+  ask_user: z.string().nullable().optional()
+});
+
+const LedgerDataSchema = z.object({
+  type: z.enum(['sale', 'expense']),
+  item: z.string(),
+  quantity: z.number().int().positive(),
+  unit_price: z.number().nullable(),
+  total: z.number(),
+  requires_confirmation: z.boolean(),
+  suggested_response: z.string()
+});
+
+const VALID_INTENTS = ['cv', 'sales', 'expense', 'report', 'cover_letter', 'receipt', 'agent', 'help'];
+
+// =====================================================
+// MEDIA VALIDATION - EXPANDED FOR WHATSAPP VOICE NOTES
+// =====================================================
+const MAX_AUDIO_SIZE = 25 * 1024 * 1024; // 25MB
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+const ALLOWED_AUDIO_TYPES = [
+  'audio/ogg', 'audio/aac', 'audio/mp4', 'audio/mpeg',
+  'audio/opus', 'audio/amr', 'application/octet-stream'
+];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+function validateMedia(media, type) {
+  if (type === 'audio') {
+    if (!ALLOWED_AUDIO_TYPES.includes(media.mimeType)) {
+      throw new Error(`Unsupported audio format: ${media.mimeType}`);
+    }
+    if (media.buffer.length > MAX_AUDIO_SIZE) {
+      throw new Error(`Audio file too large: ${(media.buffer.length / 1024 / 1024).toFixed(2)}MB (max 25MB)`);
+    }
+  } else if (type === 'image') {
+    if (!ALLOWED_IMAGE_TYPES.includes(media.mimeType)) {
+      throw new Error(`Unsupported image format: ${media.mimeType}`);
+    }
+    if (media.buffer.length > MAX_IMAGE_SIZE) {
+      throw new Error(`Image file too large: ${(media.buffer.length / 1024 / 1024).toFixed(2)}MB (max 10MB)`);
+    }
+  }
+}
+
+// =====================================================
+// SAFE JSON PARSER WITH RETRY
+// =====================================================
+function safeJsonParse(content, context) {
+  try {
+    let cleanContent = content;
+    if (cleanContent.startsWith('```json')) {
+      cleanContent = cleanContent.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+    } else if (cleanContent.startsWith('```')) {
+      cleanContent = cleanContent.replace(/```\n?/g, '');
+    }
+    return JSON.parse(cleanContent);
+  } catch (error) {
+    logger.error({ error: error.message, content: content.substring(0, 500), context }, 'Failed to parse AI JSON response');
+    throw new Error(`Invalid JSON response from AI: ${error.message}`);
+  }
+}
+
+async function safeParseWithRetry(content, context, maxRetries = 2) {
+  let currentContent = content;
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return safeJsonParse(currentContent, context);
+    } catch (error) {
+      if (i === maxRetries - 1) throw error;
+      logger.warn({ attempt: i + 1, context }, 'JSON parse failed, retrying with cleaned content');
+      const jsonMatch = currentContent.match(/\{[\s\S]*\}/);
+      if (jsonMatch) currentContent = jsonMatch[0];
+    }
+  }
+}
+
+// =====================================================
+// TIMEOUT, RETRY, AND CIRCUIT BREAKER HELPERS
+// =====================================================
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms))
+  ]);
+}
+
+async function withRetry(fn, maxRetries = 3, baseDelay = 1000, circuitName = null) {
+  let lastError;
+  
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      if (circuitName) {
+        const state = await checkCircuitBreaker(circuitName);
+        if (state === 'open') {
+          throw new Error(`Circuit breaker ${circuitName} is open - service unavailable`);
+        }
+      }
+      
+      const result = await fn();
+      if (circuitName) await recordSuccess(circuitName);
+      return result;
+    } catch (error) {
+      lastError = error;
+      if (circuitName) await recordFailure(circuitName);
+      
+      if (i < maxRetries - 1) {
+        const delay = baseDelay * Math.pow(2, i);
+        logger.warn({ attempt: i + 1, maxRetries, delay, error: error.message }, 'Retrying AI call');
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+  throw lastError;
+}
+
+// =====================================================
+// DOWNLOAD WHATSAPP MEDIA
+// =====================================================
+async function downloadWhatsAppMedia(mediaId) {
+  const gatewayBase = String(config.WABA_GATEWAY_URL || 'http://127.0.0.1:7910').replace(/\/$/, '');
+  const mediaUrl = `${gatewayBase}/internal/media/${encodeURIComponent(mediaId)}`;
+
+  try {
+    const response = await axios.get(mediaUrl, {
+      responseType: 'arraybuffer',
+      timeout: 60000
+    });
+
+    return {
+      buffer: Buffer.from(response.data),
+      mimeType: response.headers['x-media-mime-type'] || response.headers['content-type'] || 'application/octet-stream'
+    };
+  } catch (error) {
+    const status = error.response?.status;
+    let details = error.message;
+
+    if (error.response?.data) {
+      try {
+        details = Buffer.isBuffer(error.response.data)
+          ? error.response.data.toString('utf8')
+          : JSON.stringify(error.response.data);
+      } catch (_) {}
+    }
+
+    throw new Error(`Gateway media download failed${status ? ` (${status})` : ''}: ${details}`);
+  }
+}
+// =====================================================
+// CV SYSTEM PROMPT
+// =====================================================
+const CV_SYSTEM_PROMPT = `You are a professional CV writer for the Nigerian job market.
+
+RULES:
+- Understand ANY language (Yoruba, Hausa, Igbo, Pidgin, English, French, Arabic)
+- Extract: name, phone, email, location, work history, skills, education
+- If information missing, generate a reasonable placeholder and mark it with "generated": true
+- Determine template_tier based on user's seniority and request (executive > premium > basic)
+- Output ONLY valid JSON
+
+OUTPUT FORMAT:
+{
+  "name": "string or null",
+  "phone": "string or null",
+  "email": "string or null",
+  "location": "string or null",
+  "professional_summary": "string",
+  "work_experience": [
+    {
+      "company": "string",
+      "role": "string",
+      "years": "string",
+      "achievements": ["string"],
+      "generated": true/false
+    }
+  ],
+  "skills": ["string"],
+  "education": [
+    {
+      "institution": "string",
+      "degree": "string",
+      "year": "string",
+      "generated": true/false
+    }
+  ],
+  "template_tier": "basic" or "premium" or "executive",
+  "generated_fields": ["list of fields invented"],
+  "ask_user": "specific question for missing critical info"
+}`;
+
+const LEDGER_SYSTEM_PROMPT = `You are a ledger entry parser for Nigerian merchants.\n\nYou must output valid JSON only.\n\nYou must output valid JSON only.
+
+RULES:
+- Understand ANY language (Yoruba, Hausa, Igbo, Pidgin, English)
+- Translate common local item names into clear ledger item names when obvious.
+- Yoruba/Pidgin examples:
+  epo = oil or palm oil
+  ewa = beans
+  eja = fish
+  eja aro = smoked fish
+  garri = garri
+  iresi/rice = rice
+  akara = bean cake
+  keke = tricycle transport
+  owo transport = transport expense
+- If item meaning is unclear, keep the original words instead of inventing.
+- Extract: type (sale/expense), item, quantity, unit_price, total
+- "for" with quantity > 1 is ambiguous → ask confirmation
+- No "for" = unit price ("3 charger 500" = 3 × 500 = 1500)
+- "32k" = 32000, "1.5k" = 1500, "N45,000" = 45000
+- Never calculate unit prices from a total
+
+OUTPUT FORMAT:
+{
+  "type": "sale" or "expense",
+  "item": "string",
+  "quantity": number,
+  "unit_price": number or null,
+  "total": number,
+  "requires_confirmation": boolean,
+  "suggested_response": "string for user confirmation"
+}`;
+
+const INTENT_SYSTEM_PROMPT = `Classify the user intent. Return only one word from this list: cv, sales, expense, report, cover_letter, receipt, agent, help.
+
+Examples:
+- "make me a CV" → cv
+- "I want a resume" → cv
+- "I sold 3 phones" → sales
+- "record expense" → expense
+- "show me report" → report
+- "I need cover letter" → cover_letter
+- "create receipt" → receipt
+- "talk to human" → agent
+- anything else → help`;
+
+// =====================================================
+// GENERATE CV
+// =====================================================
+async function generateCV(userMessage) {
+  const startTime = Date.now();
+  
+  const result = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        messages: [
+          { role: 'system', content: CV_SYSTEM_PROMPT },
+          { role: 'user', content: userMessage }
+        ],
+        model: config.GROQ_CV_MODEL || 'llama-3.3-70b-versatile',
+        temperature: 0.7,
+        response_format: { type: 'json_object' }
+      }),
+      60000,
+      'Groq CV generation'
+    );
+  }, 3, 2000, 'groq');
+  
+  const parsed = await safeParseWithRetry(result.choices[0].message.content, 'CV generation');
+  const validated = CVDataSchema.parse(parsed);
+  
+  validated.input_tokens = result.usage?.prompt_tokens || 0;
+  validated.output_tokens = result.usage?.completion_tokens || 0;
+  validated.latency_ms = Date.now() - startTime;
+  
+  return validated;
+}
+
+// =====================================================
+// PARSE TRANSACTION
+// =====================================================
+async function parseTransaction(userMessage, transactionType) {
+  const startTime = Date.now();
+  const systemPrompt = `${LEDGER_SYSTEM_PROMPT}\nTransaction type expected: ${transactionType}`;
+  
+  const result = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userMessage }
+        ],
+        model: config.GROQ_LEDGER_MODEL || 'llama-3.3-70b-versatile',
+        temperature: 0.3,
+        response_format: { type: 'json_object' }
+      }),
+      30000,
+      'Groq ledger parsing'
+    );
+  }, 3, 2000, 'groq');
+  
+  const parsed = await safeParseWithRetry(result.choices[0].message.content, 'Ledger parsing');
+  const validated = LedgerDataSchema.parse(parsed);
+  
+  validated.input_tokens = result.usage?.prompt_tokens || 0;
+  validated.output_tokens = result.usage?.completion_tokens || 0;
+  validated.latency_ms = Date.now() - startTime;
+  
+  return validated;
+}
+
+// =====================================================
+// CLASSIFY INTENT
+// =====================================================
+async function classifyIntent(userMessage) {
+  try {
+    const result = await withRetry(async () => {
+      return await withTimeout(
+        groq.chat.completions.create({
+          messages: [
+            { role: 'system', content: INTENT_SYSTEM_PROMPT },
+            { role: 'user', content: userMessage }
+          ],
+          model: config.GROQ_INTENT_MODEL || 'llama-3.1-8b-instant',
+          temperature: 0.1
+        }),
+        10000,
+        'Groq intent classification'
+      );
+    }, 2, 1000, 'groq');
+    
+    const rawIntent = result.choices[0].message.content.trim().toLowerCase();
+    
+    if (VALID_INTENTS.includes(rawIntent)) {
+      return rawIntent;
+    }
+    
+    logger.warn({ rawIntent, userMessage: userMessage.substring(0, 100) }, 'Unknown intent from AI, defaulting to help');
+    return 'help';
+  } catch (error) {
+    logger.error({ error: error.message }, 'Intent classification failed, defaulting to help');
+    return 'help';
+  }
+}
+
+// =====================================================
+// TRANSCRIBE AUDIO
+// =====================================================
+async function transcribeAudio(mediaId) {
+  let media;
+  let tempFile = null;
+  const startTime = Date.now();
+  
+  try {
+    media = await downloadWhatsAppMedia(mediaId);
+    validateMedia(media, 'audio');
+    
+    const tempId = crypto.randomBytes(8).toString('hex');
+    tempFile = path.join('/tmp', `audio_${tempId}.ogg`);
+    
+    fs.writeFileSync(tempFile, media.buffer);
+    
+    const transcription = await withRetry(async () => {
+      return await withTimeout(
+        groq.audio.transcriptions.create({
+          file: fs.createReadStream(tempFile),
+          model: 'whisper-large-v3-turbo',
+          language: 'en',
+          response_format: 'text'
+        }),
+        30000,
+        'Groq audio transcription'
+      );
+    }, 3, 2000, 'groq');
+    
+    // Record transcription cost
+    await recordAICost(
+      'system',
+      'transcription',
+      'groq_whisper',
+      0,
+      transcription.length,
+      0.006,
+      Date.now() - startTime
+    );
+    
+    return transcription;
+  } catch (error) {
+    logger.error({ error: error.message, mediaId }, 'Audio transcription failed');
+    throw error;
+  } finally {
+    if (tempFile && fs.existsSync(tempFile)) {
+      try {
+        fs.unlinkSync(tempFile);
+      } catch (unlinkError) {
+        logger.error({ error: unlinkError.message, tempFile }, 'Failed to delete temp audio file');
+      }
+    }
+  }
+}
+
+// =====================================================
+// EXTRACT IMAGE TEXT with OCR cost tracking
+// =====================================================
+async function extractImageText(mediaId) {
+  let media;
+  const startTime = Date.now();
+  
+  try {
+    media = await downloadWhatsAppMedia(mediaId);
+    validateMedia(media, 'image');
+    
+    const visionModel = genAI.getGenerativeModel({ model: config.GEMINI_VISION_MODEL || 'gemini-1.5-flash' });
+    const imageData = media.buffer.toString('base64');
+    
+    const result = await withRetry(async () => {
+      return await withTimeout(
+        visionModel.generateContent([
+          { text: 'Extract all text from this image. Return only the extracted text, no explanations.' },
+          { inlineData: { mimeType: media.mimeType, data: imageData } }
+        ]),
+        30000,
+        'Gemini vision OCR'
+      );
+    }, 3, 2000, 'gemini');
+    
+    const extractedText = result.response.text();
+    
+    // Record OCR cost
+    await recordAICost(
+      'system',
+      'vision',
+      'gemini_flash',
+      0,
+      extractedText.length,
+      0.002,
+      Date.now() - startTime
+    );
+    
+    return extractedText;
+  } catch (error) {
+    logger.error({ error: error.message, mediaId }, 'Image text extraction failed');
+    throw error;
+  }
+}
+
+// =====================================================
+// EXTRACT DOCUMENT TEXT with OCR cost tracking
+// =====================================================
+async function extractDocumentText(mediaId) {
+  let media;
+  const startTime = Date.now();
+  
+  try {
+    media = await downloadWhatsAppMedia(mediaId);
+    
+    if (media.mimeType === 'application/pdf') {
+      try {
+        const pdfParse = require('pdf-parse');
+        const text = await pdfParse(media.buffer);
+        if (text.text && text.text.trim().length > 100) {
+          await recordAICost(
+            'system',
+            'vision',
+            'pdf_parse',
+            0,
+            text.text.length,
+            0.001,
+            Date.now() - startTime
+          );
+          return text.text;
+        }
+        logger.info('PDF text extraction minimal, falling back to Gemini');
+      } catch (pdfError) {
+        logger.warn({ error: pdfError.message }, 'PDF parse failed, falling back to Gemini');
+      }
+    }
+    
+    const visionModel = genAI.getGenerativeModel({ model: config.GEMINI_VISION_MODEL || 'gemini-1.5-flash' });
+    const imageData = media.buffer.toString('base64');
+    
+    const result = await withRetry(async () => {
+      return await withTimeout(
+        visionModel.generateContent([
+          { text: 'Extract all text from this document. Return only the extracted text, no explanations.' },
+          { inlineData: { mimeType: media.mimeType, data: imageData } }
+        ]),
+        30000,
+        'Gemini document OCR'
+      );
+    }, 3, 2000, 'gemini');
+    
+    const extractedText = result.response.text();
+    
+    await recordAICost(
+      'system',
+      'vision',
+      'gemini_flash',
+      0,
+      extractedText.length,
+      0.002,
+      Date.now() - startTime
+    );
+    
+    return extractedText;
+  } catch (error) {
+    logger.error({ error: error.message, mediaId }, 'Document text extraction failed');
+    throw error;
+  }
+}
+
+async function parseLedgerEdit(currentEntry, userCorrection) {
+  const prompt = `You are editing a business ledger entry.
+
+Return valid JSON only.
+
+Current entry:
+${JSON.stringify(currentEntry, null, 2)}
+
+User correction:
+${userCorrection}
+
+Rules:
+- Understand typo-heavy merchant messages.
+- "qantity", "quanity", "quanty", "qnty", "qty" all mean quantity.
+- "price", "unit", "unit price", "rate" usually mean unit_price.
+- "amount", "total", "final amount" mean total.
+- "change to expense", "make it expense", "na expense" means type = "expense".
+- "change to sale", "make it sale", "na sale" means type = "sale".
+- Extract only the fields the user wants to change.
+- Supported fields: item, quantity, unit_price, total, type.
+- type must be "sale" or "expense".
+- If user says "na beans", "change am to garri", "I mean 3 not 5", understand naturally.
+- Do not invent values.
+- Return {} if no clear edit.
+
+JSON format:
+{
+  "item": "string optional",
+  "quantity": number optional,
+  "unit_price": number optional,
+  "total": number optional,
+  "type": "sale or expense optional"
+}`;
+
+  const completion = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        model: config.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'You are a typo-tolerant JSON ledger edit parser. Return valid JSON only.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0,
+        response_format: { type: 'json_object' }
+      }),
+      30000,
+      'Ledger edit parser'
+    );
+  }, 2, 1000, 'groq');
+
+  const content = completion.choices?.[0]?.message?.content || '{}';
+  return safeJsonParse(content, 'ledger_edit');
+}
+
+module.exports = {
+  generateCV,
+  parseTransaction,
+  parseLedgerEdit,
+  classifyIntent,
+  transcribeAudio,
+  extractImageText,
+  extractDocumentText
+};

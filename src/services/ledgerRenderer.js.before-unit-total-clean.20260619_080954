@@ -1,0 +1,133 @@
+const sharp = require('sharp');
+const { saveArtifact } = require('./artifactService');
+
+function money(value) {
+  return `₦${Number(value || 0).toLocaleString()}`;
+}
+
+function escapeXml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function ledgerRef(entry) {
+  return `L${String(entry?.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
+}
+
+function buildRows(entries) {
+  let balance = 0;
+  const ordered = [...entries].reverse();
+
+  return ordered.map((entry, index) => {
+    const total = Number(entry.total || 0);
+    const isSale = entry.type === 'sale';
+    balance += isSale ? total : -total;
+
+    const created = new Date(entry.created_at || Date.now());
+
+    return {
+      sn: String(index + 1),
+      ref: ledgerRef(entry),
+      date: created.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' }),
+      time: created.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      type: isSale ? 'Sale' : 'Expense',
+      qty: String(Number(entry.quantity || 1)),
+      item: String(entry.item || 'Transaction').slice(0, 26),
+      debit: isSale ? '-' : money(total),
+      credit: isSale ? money(total) : '-',
+      balance: money(balance)
+    };
+  });
+}
+
+function buildLedgerSVG(entries, title = 'Last 10 Transactions') {
+  const rows = buildRows(entries.slice(0, 10));
+  const rowHeight = 46;
+  const width = 1300;
+  const height = 190 + Math.max(rows.length, 1) * rowHeight;
+
+  const cols = {
+    sn: 32,
+    ref: 78,
+    date: 165,
+    time: 238,
+    type: 310,
+    qty: 410,
+    item: 470,
+    debit: 760,
+    credit: 910,
+    balance: 1080
+  };
+
+  const rowSvg = rows.map((r, i) => {
+    const y = 155 + i * rowHeight;
+    const bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+
+    return `
+      <rect x="24" y="${y - 30}" width="1252" height="${rowHeight}" fill="${bg}" />
+      <text x="${cols.sn}" y="${y}" class="cell">${escapeXml(r.sn)}</text>
+      <text x="${cols.ref}" y="${y}" class="cell small">${escapeXml(r.ref)}</text>
+      <text x="${cols.date}" y="${y}" class="cell">${escapeXml(r.date)}</text>
+      <text x="${cols.time}" y="${y}" class="cell">${escapeXml(r.time)}</text>
+      <text x="${cols.type}" y="${y}" class="cell">${escapeXml(r.type)}</text>
+      <text x="${cols.qty}" y="${y}" class="cell">${escapeXml(r.qty)}</text>
+      <text x="${cols.item}" y="${y}" class="cell">${escapeXml(r.item)}</text>
+      <text x="${cols.debit}" y="${y}" class="cell">${escapeXml(r.debit)}</text>
+      <text x="${cols.credit}" y="${y}" class="cell">${escapeXml(r.credit)}</text>
+      <text x="${cols.balance}" y="${y}" class="cell bold">${escapeXml(r.balance)}</text>
+    `;
+  }).join('');
+
+  return `
+  <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+    <style>
+      .title { font: 700 34px Arial, sans-serif; fill: #111827; }
+      .sub { font: 400 20px Arial, sans-serif; fill: #6b7280; }
+      .head { font: 700 19px Arial, sans-serif; fill: #ffffff; }
+      .cell { font: 400 19px Arial, sans-serif; fill: #111827; }
+      .small { font-size: 16px; }
+      .bold { font-weight: 700; }
+    </style>
+
+    <rect width="${width}" height="${height}" fill="#eef2f7"/>
+    <rect x="20" y="20" width="${width - 40}" height="${height - 40}" rx="22" fill="#ffffff" stroke="#d1d5db"/>
+
+    <text x="40" y="65" class="title">📒 ${escapeXml(title)}</text>
+    <text x="40" y="98" class="sub">Snapshot with Ref IDs for receipt, edit, delete, and audit tracking.</text>
+
+    <rect x="24" y="114" width="${width - 48}" height="44" fill="#111827"/>
+    <text x="${cols.sn}" y="143" class="head">S/N</text>
+    <text x="${cols.ref}" y="143" class="head">Ref</text>
+    <text x="${cols.date}" y="143" class="head">Date</text>
+    <text x="${cols.time}" y="143" class="head">Time</text>
+    <text x="${cols.type}" y="143" class="head">Type</text>
+    <text x="${cols.qty}" y="143" class="head">Qty</text>
+    <text x="${cols.item}" y="143" class="head">Item</text>
+    <text x="${cols.debit}" y="143" class="head">Debit</text>
+    <text x="${cols.credit}" y="143" class="head">Credit</text>
+    <text x="${cols.balance}" y="143" class="head">Balance</text>
+
+    ${rows.length ? rowSvg : `<text x="40" y="190" class="cell">No transactions yet.</text>`}
+
+    <text x="40" y="${height - 28}" class="sub">Use Ref like: edit L123ABC, delete L123ABC, print L123ABC receipt.</text>
+  </svg>`;
+}
+
+async function renderLedgerPNG(entries, userId, title = 'Last 10 Transactions') {
+  const svg = buildLedgerSVG(entries, title);
+  const buffer = await sharp(Buffer.from(svg)).png().toBuffer();
+
+  return saveArtifact({
+    buffer,
+    agent: 'ledger',
+    type: 'png',
+    ext: 'png'
+  });
+}
+
+module.exports = {
+  renderLedgerPNG
+};
