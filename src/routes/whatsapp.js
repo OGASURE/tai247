@@ -179,6 +179,22 @@ async function processSingleMessage(message) {
     }
   }
 
+  const looksLikeAnyLedgerCorrectionComplaint =
+    /\b(error|mistake|wrong|wahala|issue|problem|not correct|incorrect|i meant|i mean|no be|don dey|dey one place|record nonsense|entered wrong|wrong item|wrong price|wrong amount|wrong total|correct am|fix am|adjust am)\b/i.test(lowerInput);
+
+  if (looksLikeAnyLedgerCorrectionComplaint) {
+    logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_CORRECTION_GLOBAL_ROUTE');
+    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
+    await ledgerAgent.process(
+      from,
+      await getOrCreateUser(from),
+      userInput,
+      messageId,
+      { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' }
+    );
+    return;
+  }
+
   if (looksLikeLedgerEntry || (isLedgerSession && !/^(cv|cover letter|agent|menu|help|credits|balance)$/i.test(lowerInput))) {
     logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_COMMAND_ROUTE');
     const ledgerAgent = require('../agents/ledgerWorkflowAgent');

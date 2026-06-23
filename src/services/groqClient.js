@@ -682,6 +682,60 @@ module.exports = {
   extractDocumentText
 };
 
+
+async function classifyLedgerFollowup(userMessage, recentEntries = [], activeState = null) {
+  const prompt = `
+You are TAI247 Ledger follow-up intent router.
+
+User message:
+${userMessage}
+
+Active state:
+${JSON.stringify(activeState || {}, null, 2)}
+
+Recent ledger entries:
+${JSON.stringify((recentEntries || []).slice(0, 10), null, 2)}
+
+Decide what the user wants.
+
+Return JSON only:
+{
+  "intent": "correction" | "edit" | "delete" | "report" | "new_entry" | "help" | "unrelated",
+  "confidence": "high" | "medium" | "low",
+  "target_item_hint": "string or null",
+  "target_ref_hint": "string or null",
+  "natural_reply": "short natural response in the user's tone"
+}
+
+Rules:
+- If user says there is a mistake, error, wrong record, wrong item, wrong amount, "mistake don dey", "error don dey one place", "mo ti record nonsense", "e no correct", classify as correction.
+- If user says fix/change/correct a previous ledger entry, classify as correction.
+- If user gives a fresh sale/expense entry, classify as new_entry.
+- If user asks report/summary/profit/balance, classify as report.
+- If unsure but message appears related to recent ledger work, classify as correction with medium confidence and ask which entry.
+- Do not execute. Classify only.
+`;
+
+  const completion = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        model: config.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'Return strict JSON only.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0,
+        response_format: { type: 'json_object' }
+      }),
+      30000,
+      'Ledger followup classifier'
+    );
+  }, 2, 1000, 'groq');
+
+  const content = completion.choices?.[0]?.message?.content || '{}';
+  return safeJsonParse(content, 'ledger_followup_classify');
+}
+
 async function parseBulkTransaction(userInput, intentType = 'sale') {
   const prompt = `
 You are TAI247 Ledger Assistant for real merchants.
@@ -852,3 +906,5 @@ Rules:
 module.exports.parseBulkTransaction = parseBulkTransaction;
 
 module.exports.parseLedgerClarification = parseLedgerClarification;
+
+module.exports.classifyLedgerFollowup = classifyLedgerFollowup;

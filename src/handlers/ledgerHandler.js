@@ -218,6 +218,62 @@ async function askForEditDetails(from, user, ref, entry) {
   );
 }
 
+
+async function handlePendingLedgerCorrectionConfirm(from, user, userInput) {
+  const state = await getUserState(from);
+
+  if (!state || state.state !== 'pending_ledger_correction_confirm') {
+    return false;
+  }
+
+  const text = String(userInput || '').trim().toLowerCase();
+
+  if (/^(no|n|cancel|stop)$/i.test(text)) {
+    await deleteUserState(from);
+    await safeSendMessage(from, '✅ Correction cancelled. No changes made.', 'ledger_correction_cancelled');
+    return true;
+  }
+
+  if (!/^(yes|y|correct|confirm|do it|apply|1)$/i.test(text)) {
+    await safeSendMessage(from, 'Please reply YES to apply the correction, or NO to cancel.', 'ledger_correction_waiting_confirm');
+    return true;
+  }
+
+  try {
+    const { entryId, updates, ref } = state.data || {};
+
+    if (!entryId || !updates) {
+      await deleteUserState(from);
+      await safeSendMessage(from, 'I lost the correction details. Please try again.', 'ledger_correction_lost_state');
+      return true;
+    }
+
+    const updated = await updateLedgerEntryById(user.id, entryId, {
+      ...updates,
+      ai_structured: {
+        corrected_by_user: true,
+        correction_raw: state.data.rawInput || null,
+        previous: state.data.previous || null
+      }
+    });
+
+    await deleteUserState(from);
+
+    await sendLedgerSnapshot(
+      from,
+      user,
+      'Last 10 Transactions',
+      `✅ Corrected #${ref || ledgerRef(updated)}\n\n${updated.quantity} x ${updated.item} = ₦${Number(updated.total || 0).toLocaleString()}`
+    );
+
+    return true;
+  } catch (error) {
+    logger.error({ error: error.message, from: from.slice(-6) }, 'Ledger correction confirm failed');
+    await safeSendMessage(from, '❌ Failed to apply correction. Please try EDIT manually.', 'ledger_correction_apply_failed');
+    return true;
+  }
+}
+
 async function handlePendingLedgerEdit(from, user, userInput) {
   const state = await getUserState(from);
 
@@ -1920,6 +1976,7 @@ module.exports = {
   handleLedgerReceipt,
   handlePendingLedgerEdit,
   handlePendingLedgerDelete,
+  handlePendingLedgerCorrectionConfirm,
   handleLedgerAmbiguityConfirmation,
   handleBulkLedgerAmbiguityConfirmation
 };
