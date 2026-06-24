@@ -105,6 +105,31 @@ router.get('/webhook', (req, res) => {
 // PROCESS SINGLE MESSAGE
 // =====================================================
 async function processSingleMessage(message) {
+  try {
+    const emergencyText = String(message?.text?.body || '').trim().toLowerCase();
+    const emergencyFrom = message?.from;
+
+    if (emergencyFrom && /^(reset|reset bot|clear mode|clear state|start over|start fresh|cancel all|exit all)$/i.test(emergencyText)) {
+      const { deleteUserState } = require('../config/redis');
+      const { safeSendMessage } = require('../utils/messageHelpers');
+
+      const candidates = Array.from(new Set([
+        emergencyFrom,
+        String(emergencyFrom || '').replace(/^234/, '0'),
+        String(emergencyFrom || '').replace(/^234/, ''),
+      ].filter(Boolean)));
+
+      for (const keyPhone of candidates) {
+        await deleteUserState(keyPhone);
+      }
+
+      await safeSendMessage(emergencyFrom, '✅ Bot reset done. Type LEDGER to start fresh.', 'global_reset_v2');
+      return;
+    }
+  } catch (error) {
+    console.error('GLOBAL_RESET_V2_FAILED', error.message);
+  }
+
   console.log("🔍 processSingleMessage called with message:", JSON.stringify(message, null, 2));
   const from = message.from;
   const messageId = message.id;
@@ -180,7 +205,7 @@ async function processSingleMessage(message) {
   }
 
   const looksLikeAnyLedgerCorrectionComplaint =
-    /\b(error|mistake|wrong|wahala|issue|problem|not correct|incorrect|i meant|i mean|no be|don dey|dey one place|record nonsense|entered wrong|wrong item|wrong price|wrong amount|wrong total|correct am|fix am|adjust am)\b/i.test(lowerInput);
+    /\b(error|mistake|wrong|wahala|issue|problem|not correct|incorrect|i meant|i mean|no be|don dey|dey one place|record nonsense|entered wrong|wrong item|wrong price|wrong amount|wrong total|correct am|fix am|adjust am|you did not|you didnt|you forgot|missing|add .* to|did not add|no add)\b/i.test(lowerInput);
 
   if (looksLikeAnyLedgerCorrectionComplaint) {
     logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_CORRECTION_GLOBAL_ROUTE');

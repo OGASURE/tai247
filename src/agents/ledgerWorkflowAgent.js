@@ -31,7 +31,6 @@ function looksLikeBareLedgerEntry(text) {
 
 const { getUserState, setUserState, deleteUserState } = require('../config/redis');
 const { getLedgerEntries } = require('../config/database');
-const Fuse = require('fuse.js');
 const {
   handleLedger,
   handleBulkLedger,
@@ -138,43 +137,6 @@ function matchCorrectionEntry(entries, complaint) {
 }
 
 
-async function findLedgerEntryByFuzzyRef(userId, rawRef) {
-  const wanted = String(rawRef || '')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .toUpperCase();
-
-  if (!wanted || !wanted.startsWith('L')) return null;
-
-  const entries = await getLedgerEntries(userId, 50);
-  const candidates = (Array.isArray(entries) ? entries : []).map(e => ({
-    ...e,
-    generated_ref: ledgerRefFromEntry(e)
-  }));
-
-  const exact = candidates.find(e => e.generated_ref === wanted);
-  if (exact) return { entry: exact, exact: true, wanted };
-
-  const fuse = new Fuse(candidates, {
-    keys: ['generated_ref', 'item'],
-    threshold: 0.35,
-    includeScore: true,
-    ignoreLocation: true
-  });
-
-  const result = fuse.search(wanted)[0];
-
-  if (!result || result.score > 0.35) {
-    return null;
-  }
-
-  return {
-    entry: result.item,
-    exact: false,
-    wanted,
-    score: result.score
-  };
-}
-
 class LedgerWorkflowAgent {
   async process(from, user, message, messageId, agent) {
     const raw = String(message || '').trim();
@@ -183,8 +145,41 @@ class LedgerWorkflowAgent {
 
     const activeState = await getUserState(from);
 
+    // GLOBAL ESCAPE: must work from any ledger sub-state.
+    if (/^(cancel|done|exit|stop|end|quit|reset)$/i.test(raw)) {
+      await deleteUserState(from);
+      await safeSendMessage(from, '✅ Cleared current ledger mode. Send LEDGER to start fresh.', 'ledger_global_escape');
+      return true;
+    }
+
+
+    // Confirmation states MUST own the next reply before LLM follow-up routing.
+    if (
+      activeState &&
+      (
+        activeState.state === 'pending_ledger_ambiguity' ||
+        activeState.state === 'pending_bulk_ledger_ambiguity'
+      )
+    ) {
+      if (await handleBulkLedgerAmbiguityConfirmation(from, user, raw)) return true;
+      if (await handleLedgerAmbiguityConfirmation(from, user, raw)) return true;
+    }
+
     if (activeState && activeState.state === 'pending_ledger_edit') {
-      return await handlePendingLedgerEdit(from, user, raw);
+      const looksLikeNewEntryWhileEditing = looksLikeBareLedgerEntry(raw) || /\b(i sell|i sold|just sell|sold|sell|bought|expense|paid|spent|mo ta|mo ra)\b/i.test(raw);
+      const looksLikeCorrectionWhileEditing = looksLikeLedgerErrorComplaint(raw);
+
+      if (looksLikeNewEntryWhileEditing || looksLikeCorrectionWhileEditing) {
+        await deleteUserState(from);
+
+        if (looksLikeCorrectionWhileEditing) {
+          // Continue below into correction flow, not pending edit.
+        } else {
+          return await handleLedger(from, user, raw, 'sales');
+        }
+      } else {
+        return await handlePendingLedgerEdit(from, user, raw);
+      }
     }
 
     if (activeState && activeState.state === 'pending_ledger_delete') {
@@ -196,6 +191,39 @@ class LedgerWorkflowAgent {
     }
 
     if (activeState && activeState.state === 'pending_ledger_correction') {
+      if (/^(done|cancel|stop|end|quit)$/i.test(raw)) {
+        await deleteUserState(from);
+        await safeSendMessage(from, '✅ Correction mode closed.', 'ledger_correction_closed');
+        return true;
+      }
+
+      if (/^ledger$/i.test(raw)) {
+        await deleteUserState(from);
+        await setUserState(from, stateKey, { agentId: agent?.id || 'ledger', workflowType: 'ledger', updatedAt: Date.now() }, 86400);
+        await safeSendMessage(from, ledgerHelp(agent || { name: 'Alhaji' }), 'ledger_help_fastpath');
+        return true;
+      }
+
+      if (
+        looksLikeBareLedgerEntry(raw) ||
+        /\b(i sell|i sold|just sell|now now|sold|sell|bought|expense|paid|spent|mo ta|mo ra|come sell)\b/i.test(raw)
+      ) {
+        await deleteUserState(from);
+        return await handleLedger(from, user, raw, 'sales');
+      }
+
+      if (/\b(new entry|fresh entry|record it|save it|not correction|no correction|this one is new|na new sale|new sale)\b/i.test(raw)) {
+        const original = activeState.data?.rawInput;
+        await deleteUserState(from);
+
+        if (original && looksLikeBareLedgerEntry(original)) {
+          return await handleLedger(from, user, original, 'sales');
+        }
+
+        await safeSendMessage(from, 'Okay, send the new sale again and I will record it.', 'ledger_correction_cancel_new_entry');
+        return true;
+      }
+
       const entries = Array.isArray(activeState.data?.entries) ? activeState.data.entries : [];
       const pickedNumber = raw.match(/^\s*(\d+)\s*$/);
       let picked = null;
@@ -326,7 +354,12 @@ class LedgerWorkflowAgent {
     }
 
     // LLM-first follow-up routing for natural merchant complaints/corrections.
-    if (!/^\s*(edit|delete|report|summary|undo|redo|done|cancel|ledger)\b/i.test(raw)) {
+    // Do NOT run this for obvious new ledger entries.
+    const clearlyNewLedgerEntry =
+      looksLikeBareLedgerEntry(raw) ||
+      /\b(i sell|i sold|just sell|now now|sold|sell|bought|expense|paid|spent|mo ta|mo ra|come sell)\b/i.test(raw);
+
+    if (!clearlyNewLedgerEntry && !/^\s*(edit|delete|report|summary|undo|redo|done|cancel|ledger)\b/i.test(raw)) {
       try {
         const recentForIntent = await getLedgerEntries(user.id, 5);
         const followup = await classifyLedgerFollowup(raw, recentForIntent, activeState);
@@ -383,34 +416,7 @@ class LedgerWorkflowAgent {
       return true;
     }
 
-    if (looksLikePostSaveLedgerCorrection(raw)) {
-      const state = await getUserState(from);
-      if (state && state.state === 'ledger_last_action') {
-        const entries = Array.isArray(state.data?.entries) ? state.data.entries : [];
-        const lastLines = entries.map((e, i) => {
-          return `${i + 1}. #${e.ref || ''}: ${e.quantity || ''} x ${e.item || ''} = ₦${Number(e.total || 0).toLocaleString()}`;
-        }).join('\n');
 
-        await safeSendMessage(
-          from,
-          `I’m checking the last ledger record.\n\n${lastLines || 'I found your last saved entry.'}\n\nWhat should I change?\n\nExamples:\n• price should be 1500 each\n• total should be 40000\n• quantity should be 10\n• delete it\n• it is correct`,
-          'ledger_post_save_correction_help'
-        );
-        return true;
-      }
-    }
-
-    if (looksLikePostSaveLedgerCorrection(raw)) {
-      const state = await require('../config/redis').getUserState(from);
-      if (state && state.state === 'ledger_last_action') {
-        await safeSendMessage(
-          from,
-          `I can help correct the last ledger entry.\n\nReply with what should change, for example:\n• price should be 1500 each\n• total should be 40000\n• quantity should be 10\n• delete it`,
-          'ledger_post_save_correction_help'
-        );
-        return true;
-      }
-    }
 
     if (looksLikeBareLedgerEntry(raw)) {
       return await handleBulkLedger(from, user, raw, 'sale');
