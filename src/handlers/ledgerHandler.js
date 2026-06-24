@@ -1,6 +1,22 @@
 const { setUserState, getUserState, deleteUserState } = require('../config/redis');
-const { parseTransaction, parseLedgerEdit, parseBulkTransaction, parseLedgerClarification } = require('../services/groqClient');
-const { recordLedgerEntry, getLedgerEntries, findLedgerEntryByRef, updateLedgerEntryById, deleteLedgerEntryById, recordAICost } = require('../config/database');
+
+const {
+  parseTransaction,
+  parseLedgerEdit,
+  parseBulkTransaction,
+  parseLedgerCorrectionIntent,
+  parseLedgerClarification
+} = require('../services/groqClient');
+
+const {
+  recordLedgerEntry,
+  getLedgerEntries,
+  findLedgerEntryByRef,
+  updateLedgerEntryById,
+  deleteLedgerEntryById,
+  recordAICost
+} = require('../config/database');
+
 const { safeSendMessage } = require('../utils/messageHelpers');
 const logger = require('../utils/logger');
 const { renderLedgerPNG } = require('../services/ledgerRenderer');
@@ -10,7 +26,6 @@ const { sendWhatsAppDocument, sendWhatsAppImage } = require('../services/whatsap
 function ledgerRef(entry) {
   return `L${String(entry?.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
 }
-
 
 function normalizeLedgerPricing(entry) {
   const e = { ...(entry || {}) };
@@ -309,7 +324,51 @@ async function handlePendingLedgerEdit(from, user, userInput) {
       return true;
     }
 
-    const updates = await parseLedgerEdit(entry, text);
+    const intent = await parseLedgerCorrectionIntent({
+      userMessage: text,
+      currentEntry: entry,
+      recentEntries: [entry]
+    });
+
+    if (intent?.action === 'delete' && Number(intent.confidence || 0) >= 0.7) {
+      await deleteUserState(from);
+      await setUserState(from, 'pending_ledger_delete', {
+        ref: state.data.ref,
+        entryId: entry.id,
+        startedAt: Date.now()
+      }, 600);
+
+      await safeSendMessage(
+        from,
+        `I understand — you want to delete #${state.data.ref}.\n\nReply YES to delete it, or NO to keep it.`,
+        'ledger_edit_llm_delete_confirm'
+      );
+      return true;
+    }
+
+    if (intent?.action === 'done' && Number(intent.confidence || 0) >= 0.7) {
+      await deleteUserState(from);
+      await safeSendMessage(from, `✅ Finished editing #${state.data.ref}.`, 'ledger_edit_done_llm');
+      return true;
+    }
+
+    if (intent?.action === 'cancel' && Number(intent.confidence || 0) >= 0.7) {
+      await deleteUserState(from);
+      await safeSendMessage(from, `❌ Edit cancelled for #${state.data.ref}.`, 'ledger_edit_cancelled_llm');
+      return true;
+    }
+
+    let updates = null;
+
+    if (intent?.action === 'update' && intent.updates) {
+      updates = Object.fromEntries(
+        Object.entries(intent.updates).filter(([_, v]) => v !== null && v !== undefined && v !== '')
+      );
+    }
+
+    if (!updates || Object.keys(updates).length === 0) {
+      updates = await parseLedgerEdit(entry, text);
+    }
 
     if (!updates || Object.keys(updates).length === 0) {
       await safeSendMessage(
@@ -1710,11 +1769,11 @@ function parseBulkAmbiguityChoices(input, ambiguousCount = 1) {
   const saysTotal = /\b(total|all|for all|altogether|together|whole|everything|all of them)\b/i.test(text);
 
   if (ambiguousCount === 1) {
-    if (/^(1|one)$/i.test(text) || saysTotal) {
+    if (/^(1)$/i.test(text) || saysTotal) {
       return { choices: [{ index: 0, mode: 'total' }] };
     }
 
-    if (/^(2|two)$/i.test(text) || saysEach) {
+    if (/^(2|two|one)$/i.test(text) || saysEach) {
       return { choices: [{ index: 0, mode: 'each' }] };
     }
 

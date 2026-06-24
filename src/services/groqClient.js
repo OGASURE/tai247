@@ -710,6 +710,8 @@ Return JSON only:
 Rules:
 - If user says there is a mistake, error, wrong record, wrong item, wrong amount, "mistake don dey", "error don dey one place", "mo ti record nonsense", "e no correct", classify as correction.
 - If user says fix/change/correct a previous ledger entry, classify as correction.
+- If user says you missed a word, forgot a word, did not add something to an item, or says "you did not add plastic to the elubo", classify as correction.
+- For "you did not add plastic to the elubo", target_item_hint should be "Elubo" and natural_reply should ask to update the item name.
 - If user gives a fresh sale/expense entry, classify as new_entry.
 - If user asks report/summary/profit/balance, classify as report.
 - If unsure but message appears related to recent ledger work, classify as correction with medium confidence and ask which entry.
@@ -768,6 +770,10 @@ Rules:
   "Grounded Pepper 4 packs for 16000" => item="Grounded Pepper", quantity=4, amount=16000, amount_mode="group_total"
   "Milo 2 cartons @ 25000" => item="Milo", quantity=2, amount=25000, amount_mode="unit_price"
   "Yellow Rice one bag for 40000" => item="Yellow Rice", quantity=1, amount=40000, amount_mode="group_total"
+  "Elubo one plastic 3000" => item="Elubo plastic", quantity=1, amount=3000, amount_mode="ambiguous"
+  "Elubo 1 plastic 3000" => item="Elubo plastic", quantity=1, amount=3000, amount_mode="ambiguous"
+  If a packaging/unit word follows the product name, keep the product name plus unit as item when it describes how the product is sold.
+  Do not reduce "Elubo one plastic" to item="plastic".
   NEVER output item="Grounded Pepper 4 pack" with quantity=1.
 - If amount means each/per/@/x/for one, amount_mode = "unit_price".
 - The symbols @ and x ALWAYS mean unit price when used like item qty @ price or item qty x price.
@@ -908,3 +914,161 @@ module.exports.parseBulkTransaction = parseBulkTransaction;
 module.exports.parseLedgerClarification = parseLedgerClarification;
 
 module.exports.classifyLedgerFollowup = classifyLedgerFollowup;
+
+async function parseLedgerCorrectionIntent({ userMessage, currentEntry = null, recentEntries = [] }) {
+  const prompt = `
+You are TAI247 Ledger Correction Agent.
+
+Your job:
+Understand what the merchant wants to do with a ledger record.
+
+You DO NOT execute database actions.
+You ONLY return strict JSON.
+
+User message:
+${userMessage}
+
+Current edit entry:
+${JSON.stringify(currentEntry || null, null, 2)}
+
+Recent entries:
+${JSON.stringify((recentEntries || []).slice(0, 10), null, 2)}
+
+Allowed actions:
+- update
+- delete
+- cancel
+- done
+- clarify
+
+Return JSON only:
+{
+  "action": "update|delete|cancel|done|clarify",
+  "target_ref": null,
+  "target_item_hint": null,
+  "updates": {
+    "item": null,
+    "quantity": null,
+    "unit_price": null,
+    "total": null,
+    "type": null
+  },
+  "confidence": 0.0,
+  "reply": "short natural reply"
+}
+
+Rules:
+- "remove it", "delete it", "take am comot", "remove that one", "that entry duplicate" => action delete.
+- "done", "finish", "finish editing" => action done.
+- "cancel", "leave it", "no do again" => action cancel.
+- "item is Bayern Flour", "na Bayern Flour", "the item suppose be Bayern Flour" => update item.
+- "you did not add plastic to elubo" => update item using current/recent item plus missing word.
+- "quantity is 4", "qty suppose be 4" => update quantity.
+- "price per one is 4000", "each one na 4000" => update unit_price.
+- "total is 16000", "total suppose be 16000" => update total.
+- If the user is clearly correcting the current edit entry, use currentEntry.
+- If unsure which entry, action clarify.
+- Do not invent numbers.
+- Do not calculate totals here.
+`;
+
+  const completion = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        model: config.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'Return strict JSON only.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0,
+        response_format: { type: 'json_object' }
+      }),
+      30000,
+      'Ledger correction intent parser'
+    );
+  }, 2, 1000, 'groq');
+
+  const content = completion.choices?.[0]?.message?.content || '{}';
+  return safeJsonParse(content, 'ledger_correction_intent');
+}
+
+module.exports.parseLedgerCorrectionIntent = parseLedgerCorrectionIntent;
+
+async function parseLedgerCorrectionIntent({ userMessage, currentEntry = null, recentEntries = [] }) {
+  const prompt = `
+You are TAI247 Ledger Correction Agent.
+
+Your job:
+Understand what the merchant wants to do with a ledger record.
+
+You DO NOT execute database actions.
+You ONLY return strict JSON.
+
+User message:
+${userMessage}
+
+Current edit entry:
+${JSON.stringify(currentEntry || null, null, 2)}
+
+Recent entries:
+${JSON.stringify((recentEntries || []).slice(0, 10), null, 2)}
+
+Allowed actions:
+- update
+- delete
+- cancel
+- done
+- clarify
+
+Return JSON only:
+{
+  "action": "update|delete|cancel|done|clarify",
+  "target_ref": null,
+  "target_item_hint": null,
+  "updates": {
+    "item": null,
+    "quantity": null,
+    "unit_price": null,
+    "total": null,
+    "type": null
+  },
+  "confidence": 0.0,
+  "reply": "short natural reply"
+}
+
+Rules:
+- "remove it", "delete it", "take am comot", "remove that one", "that entry duplicate" => action delete.
+- "done", "finish", "finish editing" => action done.
+- "cancel", "leave it", "no do again" => action cancel.
+- "item is Bayern Flour", "na Bayern Flour", "the item suppose be Bayern Flour" => update item.
+- "you did not add plastic to elubo" => update item using current/recent item plus missing word.
+- "quantity is 4", "qty suppose be 4" => update quantity.
+- "price per one is 4000", "each one na 4000" => update unit_price.
+- "total is 16000", "total suppose be 16000" => update total.
+- If the user is clearly correcting the current edit entry, use currentEntry.
+- If unsure which entry, action clarify.
+- Do not invent numbers.
+- Do not calculate totals here.
+`;
+
+  const completion = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        model: config.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'Return strict JSON only.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0,
+        response_format: { type: 'json_object' }
+      }),
+      30000,
+      'Ledger correction intent parser'
+    );
+  }, 2, 1000, 'groq');
+
+  const content = completion.choices?.[0]?.message?.content || '{}';
+  return safeJsonParse(content, 'ledger_correction_intent');
+}
+
+module.exports.parseLedgerCorrectionIntent = parseLedgerCorrectionIntent;
