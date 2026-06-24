@@ -2,6 +2,7 @@ const { groq, config, withRetry, withTimeout, safeJsonParse } = require('./groqC
 const { getConversationIntentPrompt } = require('./conversationPromptStore');
 const { normalizeIntent } = require('./conversationIntentValidator');
 const logger = require('../utils/logger');
+const { routeWithGemini } = require('./geminiRouterClient');
 
 async function routeConversationIntent({ userMessage, workflowState = null, lastAction = null, recentEntries = [] }) {
   try {
@@ -32,14 +33,32 @@ async function routeConversationIntent({ userMessage, workflowState = null, last
     const parsed = safeJsonParse(content, 'conversation_intent_router');
     return normalizeIntent(parsed, userMessage);
   } catch (error) {
-    logger.error({ error: error.message, userMessage }, 'Conversation intent routing failed');
+    logger.warn({ error: error.message, userMessage }, 'Groq router failed, trying Gemini');
 
-    return normalizeIntent({
-      intent: 'ledger_clarify',
-      confidence: 0.3,
-      clarification: 'I need a little more clarity. What should I do?',
-      reason: 'Router error'
-    }, userMessage);
+    try {
+      const prompt = getConversationIntentPrompt({
+        userMessage,
+        workflowState,
+        lastAction,
+        recentEntries
+      });
+
+      const geminiParsed = await routeWithGemini(prompt);
+      return normalizeIntent(geminiParsed, userMessage);
+    } catch (geminiError) {
+      logger.error({
+        groqError: error.message,
+        geminiError: geminiError.message,
+        userMessage
+      }, 'Conversation intent routing failed');
+
+      return normalizeIntent({
+        intent: 'ledger_clarify',
+        confidence: 0.3,
+        clarification: 'I need a little more clarity. What should I do?',
+        reason: 'Router error'
+      }, userMessage);
+    }
   }
 }
 
