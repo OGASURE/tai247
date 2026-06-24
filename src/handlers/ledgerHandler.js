@@ -1,20 +1,21 @@
 const { setUserState, getUserState, deleteUserState } = require('../config/redis');
 
 const {
-  parseTransaction,
-  parseLedgerEdit,
-  parseBulkTransaction,
-  parseLedgerCorrectionIntent,
-  parseLedgerClarification
+parseTransaction,
+parseLedgerEdit,
+parseBulkTransaction,
+parseLedgerCorrectionIntent,
+parseLedgerClarification,
+reviewLedgerAction
 } = require('../services/groqClient');
 
 const {
-  recordLedgerEntry,
-  getLedgerEntries,
-  findLedgerEntryByRef,
-  updateLedgerEntryById,
-  deleteLedgerEntryById,
-  recordAICost
+recordLedgerEntry,
+getLedgerEntries,
+findLedgerEntryByRef,
+updateLedgerEntryById,
+deleteLedgerEntryById,
+recordAICost
 } = require('../config/database');
 
 const { safeSendMessage } = require('../utils/messageHelpers');
@@ -24,21 +25,24 @@ const { renderReceiptPNG } = require('../services/receiptRenderer');
 const { sendWhatsAppDocument, sendWhatsAppImage } = require('../services/whatsappSender');
 
 function ledgerRef(entry) {
-  return `L${String(entry?.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
+return `L${String(entry?.id || '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 6)
+    .toUpperCase()}`;
 }
 
 function normalizeLedgerPricing(entry) {
-  const e = { ...(entry || {}) };
+const e = { ...(entry || {}) };
 
-  const qty = Math.max(1, Number(e.quantity || e.qty || 1));
-  let unit = Number(e.unit_price || 0);
-  let total = Number(e.total || 0);
-  const mode = String(e.pricing_mode || e.price_mode || '').toLowerCase();
+const qty = Math.max(1, Number(e.quantity || e.qty || 1));
+let unit = Number(e.unit_price || 0);
+let total = Number(e.total || 0);
+const mode = String(e.pricing_mode || e.price_mode || '').toLowerCase();
 
-  // If total exists but unit is missing/zero, back-calculate unit price.
-  if ((!unit || unit <= 0) && total > 0 && qty > 0) {
-    unit = total / qty;
-  }
+// If total exists but unit is missing/zero, back-calculate unit price.
+if ((!unit || unit <= 0) && total > 0 && qty > 0) {
+unit = total / qty;
+}
 
   // If unit exists but total is missing/zero, calculate total.
   if ((!total || total <= 0) && unit > 0 && qty > 0) {
