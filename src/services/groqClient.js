@@ -1072,3 +1072,105 @@ Rules:
 }
 
 module.exports.parseLedgerCorrectionIntent = parseLedgerCorrectionIntent;
+
+async function reviewLedgerAction({ userMessage, intendedAction, candidateEntries = [], plannedAction = null }) {
+  const prompt = `
+You are TAI247 Ledger Action Reviewer.
+
+Your job:
+Check whether the planned native action truly matches what the merchant meant.
+
+You DO NOT execute anything.
+You ONLY review and return JSON.
+
+User message:
+${userMessage}
+
+LLM intended action:
+${JSON.stringify(intendedAction || null, null, 2)}
+
+Candidate ledger entries:
+${JSON.stringify((candidateEntries || []).slice(0, 10), null, 2)}
+
+Native planned action:
+${JSON.stringify(plannedAction || null, null, 2)}
+
+Return JSON only:
+{
+  "approved": true,
+  "confidence": 0.0,
+  "reason": "short reason",
+  "corrected_action": null,
+  "user_reply": null
+}
+
+If native action is wrong, return:
+{
+  "approved": false,
+  "confidence": 0.0,
+  "reason": "why it is wrong",
+  "corrected_action": {
+    "intent": "ledger_create|ledger_edit|ledger_delete|ledger_clarify",
+    "target_ref": null,
+    "target_item": null,
+    "updates": {
+      "item": null,
+      "quantity": null,
+      "unit_price": null,
+      "total": null,
+      "type": null
+    }
+  },
+  "user_reply": "natural message to user"
+}
+
+Important examples:
+
+User says:
+"you recorded Plastic as a separate item, remove that entry for plastic"
+Native planned action creates a new entry.
+=> approved=false
+=> corrected_action.intent="ledger_delete"
+=> target_item="plastic"
+
+User says:
+"item suppose be Bayern Flour"
+Native planned action updates item.
+=> approved=true
+
+User says:
+"no be any of those one"
+Native planned action deletes or edits a random recent entry.
+=> approved=false
+=> corrected_action.intent="ledger_clarify"
+
+Rules:
+- If user asks to delete/remove/comot an entry, creating a new entry is wrong.
+- If user says an item was recorded separately by mistake, likely delete the separate mistaken entry.
+- If target is unclear, do not approve destructive action.
+- Destructive actions need high confidence.
+- Do not invent refs.
+- Do not calculate money.
+`;
+
+  const completion = await withRetry(async () => {
+    return await withTimeout(
+      groq.chat.completions.create({
+        model: config.GROQ_MODEL || 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: 'Return strict JSON only.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0,
+        response_format: { type: 'json_object' }
+      }),
+      30000,
+      'Ledger action reviewer'
+    );
+  }, 2, 1000, 'groq');
+
+  const content = completion.choices?.[0]?.message?.content || '{}';
+  return safeJsonParse(content, 'ledger_action_review');
+}
+
+module.exports.reviewLedgerAction = reviewLedgerAction;
