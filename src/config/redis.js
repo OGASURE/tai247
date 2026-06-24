@@ -120,6 +120,41 @@ async function deleteUserState(phone) {
   await client.del(`user:${phone}:state`);
 }
 
+async function setUserLastAction(phone, data = {}, ttlSeconds = 3600) {
+  assertKey(phone, 'phone');
+
+  const client = await getRedisClient();
+
+  await client.setEx(
+    `user:${phone}:last_action`,
+    Math.max(1, ttlSeconds),
+    JSON.stringify({
+      state: 'ledger_last_action',
+      data,
+      updatedAt: Date.now()
+    })
+  );
+}
+
+async function getUserLastAction(phone) {
+  assertKey(phone, 'phone');
+
+  const client = await getRedisClient();
+
+  return safeJsonParse(
+    await client.get(`user:${phone}:last_action`),
+    `user:${phone}:last_action`
+  );
+}
+
+async function deleteUserLastAction(phone) {
+  assertKey(phone, 'phone');
+
+  const client = await getRedisClient();
+
+  await client.del(`user:${phone}:last_action`);
+}
+
 async function incrementRateLimit(key, windowMs = 60000, maxRequests = 10) {
   assertKey(key, 'rate limit key');
 
@@ -221,6 +256,9 @@ module.exports = {
   setUserState,
   getUserState,
   deleteUserState,
+  setUserLastAction,
+  getUserLastAction,
+  deleteUserLastAction,
   incrementRateLimit,
   cacheGet,
   cacheSet,

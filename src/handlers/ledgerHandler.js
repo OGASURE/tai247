@@ -1,4 +1,11 @@
-const { setUserState, getUserState, deleteUserState } = require('../config/redis');
+const {
+  setUserState,
+  getUserState,
+  deleteUserState,
+  setUserLastAction,
+  getUserLastAction,
+  deleteUserLastAction
+} = require('../config/redis');
 
 const {
 parseTransaction,
@@ -432,9 +439,33 @@ async function handlePendingLedgerDelete(from, user, userInput) {
       return true;
     }
 
+    const review = await reviewLedgerAction({
+      userMessage: text,
+      intendedAction: {
+        intent: 'ledger_delete'
+      },
+      candidateEntries: [entry],
+      plannedAction: {
+        intent: 'ledger_delete',
+        target_ref: ledgerRef(entry),
+        target_id: entry.id,
+        target_item: entry.item
+      }
+    });
+
+    if (!review?.approved) {
+      await safeSendMessage(
+        from,
+        review?.user_reply ||
+          `I am not fully sure #${ledgerRef(entry)} is the transaction you want to remove. Please confirm again.`,
+        'ledger_delete_review_rejected'
+      );
+      return true;
+    }
+
     const deleted = await deleteLedgerEntryById(user.id, entry.id);
 
-    await setUserState(from, 'ledger_last_action', {
+    await setUserLastAction(from, {
       action: 'delete',
       entry: deleted,
       at: Date.now()
@@ -653,14 +684,14 @@ function shouldAskPriceAmbiguity(raw, parsed) {
 
 async function handleLedgerDelete(from, user, userInput) {
   try {
-    const match = String(userInput || '').trim().match(/L[a-zA-Z0-9]{6,}/i);
+    const match = String(userInput || '').trim().match(/^(?:delete|remove)\s+#?(L[a-zA-Z0-9]{4,12})\b/i);
 
     if (!match) {
       await safeSendMessage(from, 'Use: DELETE L123ABC', 'ledger_delete_help');
       return true;
     }
 
-    const ref = match[0];
+    const ref = match[1].toUpperCase();
     const entry = await findLedgerEntryByRef(user.id, ref);
 
     if (!entry) {
@@ -770,7 +801,7 @@ function shouldAskPriceAmbiguity(raw, parsed) {
 
 async function handleLedgerUndo(from, user) {
   try {
-    const state = await getUserState(from);
+    const state = await getUserLastAction(from);
 
     if (state && state.state === 'ledger_last_action' && state.data?.entry) {
       const e = state.data.entry;
@@ -786,7 +817,7 @@ async function handleLedgerUndo(from, user) {
         { restored_from: e.id, undo: true }
       );
 
-      await setUserState(from, 'ledger_last_action', {
+      await setUserLastAction(from, {
         action: 'undo_restore',
         entry: restored,
         original: e,
@@ -808,7 +839,7 @@ Type REDO to remove again.`);
 
     const deleted = await deleteLedgerEntryById(user.id, latest.id);
 
-    await setUserState(from, 'ledger_last_action', {
+    await setUserLastAction(from, {
       action: 'undo_latest',
       entry: deleted,
       at: Date.now()
@@ -1329,7 +1360,7 @@ or CANCEL.`;
     );
   }
 
-  await setUserState(from, 'ledger_last_action', {
+  await setUserLastAction(from, {
     action: 'bulk_save',
     entries: saved.map(x => ({ ref: ledgerRef(x.rec), ...x.e })),
     rawInput: userInput,
@@ -1529,7 +1560,7 @@ function shouldAskPriceAmbiguity(raw, parsed) {
 
 async function handleLedgerRedo(from, user) {
   try {
-    const state = await getUserState(from);
+    const state = await getUserLastAction(from);
 
     if (!state || state.state !== 'ledger_last_action' || !state.data?.entry) {
       await safeSendMessage(from, 'Nothing to redo yet.', 'ledger_redo_empty');
@@ -1542,7 +1573,7 @@ async function handleLedgerRedo(from, user) {
     if (action === 'undo_restore') {
       const deleted = await deleteLedgerEntryById(user.id, e.id);
 
-      await setUserState(from, 'ledger_last_action', {
+      await setUserLastAction(from, {
         action: 'redo_delete',
         entry: deleted,
         at: Date.now()
@@ -1564,7 +1595,7 @@ Type UNDO to restore.`);
       { restored_from: e.id, redo: true }
     );
 
-    await setUserState(from, 'ledger_last_action', {
+    await setUserLastAction(from, {
       action: 'redo_restore',
       entry: restored,
       original: e,
