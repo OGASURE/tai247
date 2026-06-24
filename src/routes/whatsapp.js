@@ -76,6 +76,55 @@ const ALLOWED_AUDIO_TYPES = ['audio/ogg', 'audio/aac', 'audio/mp4', 'audio/mpeg'
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const HELP_COMMANDS = ['help', 'menu', 'start', 'hi', 'hello', 'what can you do', 'commands'];
 
+function conversationRouterEnabled() {
+  return /^(true|1|yes|on)$/i.test(String(process.env.USE_CONVERSATION_ROUTER || ''));
+}
+
+async function tryConversationRouter({ from, user, messageText, messageId, source }) {
+  if (!conversationRouterEnabled()) return false;
+
+  const cleanText = String(messageText || '').trim();
+  if (!cleanText) return false;
+
+  try {
+    const { routeConversationTurn } = require('../core/conversationRouter');
+
+    logger.info(
+      { from: from.slice(-6), source, messageText: cleanText.slice(0, 120) },
+      'CONVERSATION_ROUTER_ATTEMPT'
+    );
+
+    const routed = await routeConversationTurn({
+      from,
+      user,
+      message: cleanText,
+      messageId
+    });
+
+    if (routed?.success) {
+      logger.info(
+        { from: from.slice(-6), source, intent: routed.intent?.intent },
+        'CONVERSATION_ROUTER_HANDLED'
+      );
+      return true;
+    }
+
+    logger.warn(
+      { from: from.slice(-6), source, error: routed?.error, intent: routed?.intent?.intent },
+      'CONVERSATION_ROUTER_NOT_HANDLED'
+    );
+
+    return false;
+  } catch (error) {
+    logger.error(
+      { error: error.message, stack: error.stack, from: from.slice(-6), source },
+      'CONVERSATION_ROUTER_FAILED'
+    );
+    return false;
+  }
+}
+
+
 // =====================================================
 // WEBHOOK SIGNATURE VERIFICATION (Bypassed - Gateway handles it)
 // =====================================================
@@ -157,6 +206,22 @@ async function processSingleMessage(message) {
 
   logger.info({ from: from.slice(-6), userInput, lowerInput }, 'WHATSAPP_INPUT_DEBUG');
 
+  if (conversationRouterEnabled() && userInput.trim()) {
+    const routedUser = await getOrCreateUser(from);
+
+    logger.info({ from: from.slice(-6), userInput }, 'HARD_ROUTER_GATE_ATTEMPT');
+
+    await tryConversationRouter({
+      from,
+      user: routedUser,
+      messageText: userInput,
+      messageId,
+      source: 'hard_router_gate'
+    });
+
+    return;
+  }
+
   const currentState = await getUserState(from);
   const isLedgerSession =
     currentState?.data?.workflowType === 'ledger' ||
@@ -209,10 +274,34 @@ async function processSingleMessage(message) {
 
   if (looksLikeAnyLedgerCorrectionComplaint) {
     logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_CORRECTION_GLOBAL_ROUTE');
+
+    const routedUser = await getOrCreateUser(from);
+
+    if (conversationRouterEnabled()) {
+      logger.info({ from: from.slice(-6), userInput }, 'TRY_CONVERSATION_ROUTER_FROM_GLOBAL_CORRECTION');
+
+      if (await tryConversationRouter({
+        from,
+        user: routedUser,
+        messageText: userInput,
+        messageId,
+        source: 'global_ledger_correction'
+      })) {
+        return;
+      }
+
+      await safeSendMessage(
+        from,
+        'I could not determine the correction request. Please rephrase.',
+        'router_uncertain'
+      );
+      return;
+    }
+
     const ledgerAgent = require('../agents/ledgerWorkflowAgent');
     await ledgerAgent.process(
       from,
-      await getOrCreateUser(from),
+      routedUser,
       userInput,
       messageId,
       { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' }
@@ -222,8 +311,38 @@ async function processSingleMessage(message) {
 
   if (looksLikeLedgerEntry || (isLedgerSession && !/^(cv|cover letter|agent|menu|help|credits|balance)$/i.test(lowerInput))) {
     logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_COMMAND_ROUTE');
+
+    const routedUser = await getOrCreateUser(from);
+
+    if (conversationRouterEnabled()) {
+      logger.info({ from: from.slice(-6), userInput }, 'TRY_CONVERSATION_ROUTER_FROM_LEDGER_COMMAND');
+
+      if (await tryConversationRouter({
+        from,
+        user: routedUser,
+        messageText: userInput,
+        messageId,
+        source: 'ledger_command_route'
+      })) {
+        return;
+      }
+
+      await safeSendMessage(
+        from,
+        'I could not determine the ledger action. Please rephrase.',
+        'router_uncertain'
+      );
+      return;
+    }
+
     const ledgerAgent = require('../agents/ledgerWorkflowAgent');
-    await ledgerAgent.process(from, await getOrCreateUser(from), userInput, messageId, { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' });
+    await ledgerAgent.process(
+      from,
+      routedUser,
+      userInput,
+      messageId,
+      { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' }
+    );
     return;
   }
 
@@ -270,6 +389,9 @@ async function processSingleMessage(message) {
     await recordAICost(user.id, 'vision', 'gemini_flash', 0, processedInput.length, 0.002, Date.now() - startTime);
   }
 
+  // Legacy pending_ledger confirmation disabled in router-first mode.
+  // The conversation router + intentExecutor now owns ledger confirmations.
+  if (!conversationRouterEnabled()) {
   const userState = await getUserState(from);
   if (userState && userState.state === 'pending_ledger') {
     const lowerResponse = processedInput.toLowerCase().trim();
@@ -287,6 +409,8 @@ async function processSingleMessage(message) {
     }
     await deleteUserState(from);
   }
+  }
+
 
   if (await handleTemplateChoice(from, user, processedInput)) {
     return;
@@ -302,17 +426,25 @@ async function processSingleMessage(message) {
 
   const activeState = await getUserState(from);
 
+  // Legacy pending_ledger_ambiguity disabled in router-first mode.
+  if (!conversationRouterEnabled()) {
   if (activeState?.state === 'pending_ledger_ambiguity') {
     const ledgerAgent = require('../agents/ledgerWorkflowAgent');
     await ledgerAgent.process(from, user, processedInput, messageId, { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' });
     return;
   }
+  }
 
+
+  // Legacy pending_ledger_edit disabled in router-first mode.
+  if (!conversationRouterEnabled()) {
   if (activeState?.state === 'pending_ledger_edit') {
     const ledgerAgent = require('../agents/ledgerWorkflowAgent');
     await ledgerAgent.process(from, user, processedInput, messageId, { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' });
     return;
   }
+  }
+
 
   const activeAgent = await agentRuntime.getActiveAgent(from);
   if (activeAgent?.agent) {
