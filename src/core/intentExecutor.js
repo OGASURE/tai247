@@ -18,12 +18,53 @@ async function executeIntent(intent, context) {
       await handleLedgerRedo(from, user);
       return { success: true, message: null };
 
-    case 'ledger_delete':
-      if (!intent.target_ref) {
-        return { success: false, message: 'Which transaction should I delete?' };
+    
+    case 'ledger_delete': {
+      let targetRef = intent.target_ref;
+
+      if (!targetRef && intent.target_item && Array.isArray(context.recentEntries)) {
+        const wanted = String(intent.target_item || '').toLowerCase();
+
+        const matches = context.recentEntries
+          .filter(e =>
+            String(e.item || '').toLowerCase().includes(wanted) ||
+            wanted.includes(String(e.item || '').toLowerCase())
+          )
+          .sort((a, b) => {
+            const aTime = new Date(a.created_at || a.createdAt || 0).getTime();
+            const bTime = new Date(b.created_at || b.createdAt || 0).getTime();
+            return bTime - aTime;
+          });
+
+        const match = matches[0];
+
+        if (match) {
+          targetRef = `L${String(match.id || '')
+            .replace(/[^a-zA-Z0-9]/g, '')
+            .slice(0, 6)
+            .toUpperCase()}`;
+        }
       }
-      await handleLedgerDelete(from, user, `delete ${intent.target_ref}`);
-      return { success: true, message: null };
+
+      if (!targetRef) {
+        return {
+          success: false,
+          message: 'Which transaction should I delete?'
+        };
+      }
+
+      await handleLedgerDelete(
+        from,
+        user,
+        `delete ${targetRef}`
+      );
+
+      return {
+        success: true,
+        message: null
+      };
+    }
+
 
     case 'ledger_report':
       await handleReport(from, user);
