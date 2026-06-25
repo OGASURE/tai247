@@ -1,4 +1,4 @@
-const ALLOWED_INTENTS = new Set([
+const VALID_INTENTS = new Set([
   'ledger_create',
   'ledger_edit',
   'ledger_delete',
@@ -8,54 +8,48 @@ const ALLOWED_INTENTS = new Set([
   'ledger_receipt',
   'ledger_cancel',
   'ledger_help',
-  'ledger_clarify',
+  'ledger_search',
+  'ledger_group',
+  'ledger_duplicate',
   'general_chat'
 ]);
 
-function clampConfidence(value) {
-  const n = Number(value);
-  if (Number.isNaN(n)) return 0.3;
-  return Math.max(0, Math.min(1, n));
-}
+function normalizeIntent(raw, userMessage = '') {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      success: false,
+      status: 'invalid_planner_output',
+      original_message: userMessage
+    };
+  }
 
-function cleanNullableString(value) {
-  if (value === null || value === undefined) return null;
-  const s = String(value).trim();
-  return s || null;
-}
-
-function normalizeIntent(rawIntent, userMessage = '') {
-  const raw = rawIntent && typeof rawIntent === 'object' ? rawIntent : {};
-
-  let intent = cleanNullableString(raw.intent) || 'ledger_clarify';
-  if (!ALLOWED_INTENTS.has(intent)) intent = 'ledger_clarify';
-
-  let metadata = raw.metadata && typeof raw.metadata === 'object'
-    ? { ...raw.metadata }
-    : null;
-
-  if (metadata) {
-    if (!['sale', 'expense'].includes(metadata.type)) {
-      metadata.type = /\b(expense|bought|paid|spent|transport|rent)\b/i.test(userMessage)
-        ? 'expense'
-        : 'sale';
-    }
+  if (!VALID_INTENTS.has(raw.intent)) {
+    return {
+      success: false,
+      status: 'invalid_intent',
+      original_message: userMessage,
+      planner_output: raw
+    };
   }
 
   return {
-    intent,
-    confidence: clampConfidence(raw.confidence),
-    override_state: Boolean(raw.override_state),
-    target_ref: cleanNullableString(raw.target_ref),
-    target_item: cleanNullableString(raw.target_item),
-    updates: raw.updates && typeof raw.updates === 'object' ? raw.updates : null,
-    clarification: cleanNullableString(raw.clarification),
-    metadata,
-    reason: cleanNullableString(raw.reason) || 'No reason supplied'
+    success: true,
+    intent: raw.intent,
+    confidence: raw.confidence ?? 0.7,
+    override_state: raw.override_state ?? false,
+    target_ref: raw.target_ref ?? null,
+    target_item: raw.target_item ?? null,
+    search: raw.search ?? null,
+    update: raw.update ?? raw.updates ?? null,
+    updates: raw.updates ?? raw.update ?? null,
+    clarification: raw.clarification ?? null,
+    metadata: raw.metadata ?? null,
+    reason: raw.reason ?? '',
+    original_message: userMessage
   };
 }
 
 module.exports = {
-  ALLOWED_INTENTS,
+  VALID_INTENTS,
   normalizeIntent
 };

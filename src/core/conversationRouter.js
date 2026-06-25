@@ -20,6 +20,17 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
       };
     }
 
+    if (resolvedIntent?.success === false || resolvedIntent?.status === 'planner_failed') {
+      return {
+        success: false,
+        intent: resolvedIntent,
+        executionResult: {
+          success: false,
+          message: '📋 TAI247 Commands\n\n🎯 CV Builder\n* "cv" - Build your CV\n* "pay REFERENCE" - Pay for CV\n\n📒 Ledger\n* "sales" - Record sale\n* "expense" - Record expense\n* "report" - View summary\n\n📝 Other\n* "cover letter" - Coming soon\n* "receipt" - Coming soon\n* "agent" - Talk to support\n\n⚙️ Technical maintenance mode. AI services will be back shortly.'
+        }
+      };
+    }
+
     const executionResult = await executeIntent(resolvedIntent, context);
     const review = await reviewActionResult(resolvedIntent, executionResult, context);
 

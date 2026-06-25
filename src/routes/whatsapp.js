@@ -30,7 +30,6 @@ const {
 } = require('../services/groqClient');
 
 const { handleCVIntent, handleCVIntake } = require('../handlers/cvHandler');
-const { handleLedger, handleReport } = require('../handlers/ledgerHandler');
 const { handlePayment } = require('../handlers/paymentHandler');
 const { handleTemplateChoice } = require('../handlers/cvTemplateHandler');
 const { handleAgent, handleCoverLetter, handleReceipt } = require('../handlers/agentHandler');
@@ -38,11 +37,9 @@ const agentRegistry = require('../services/agentRegistry');
 const agentRuntime = require('../core/agentRuntime');
 const cvWorkflowAgent = require('../agents/cvWorkflowAgent');
 const genericWorkflowAgent = require('../agents/genericWorkflowAgent');
-const ledgerWorkflowAgent = require('../agents/ledgerWorkflowAgent');
 
 agentRuntime.registerWorkflow('cv', cvWorkflowAgent);
 agentRuntime.registerWorkflow('generic', genericWorkflowAgent);
-agentRuntime.registerWorkflow('ledger', ledgerWorkflowAgent);
 
 // =====================================================
 // VALIDATION SCHEMA
@@ -114,7 +111,13 @@ async function tryConversationRouter({ from, user, messageText, messageId, sourc
       'CONVERSATION_ROUTER_NOT_HANDLED'
     );
 
-    return false;
+    await safeSendMessage(
+      from,
+      routed?.executionResult?.message || routed?.review?.response || routed?.error || 'I understood, but I could not complete that action yet.',
+      'conversation_router_not_handled'
+    );
+
+    return true;
   } catch (error) {
     logger.error(
       { error: error.message, stack: error.stack, from: from.slice(-6), source },
@@ -252,99 +255,14 @@ async function processSingleMessage(message) {
     userInput
   }, 'LEDGER_ROUTE_DECISION');
 
-  const looksLikeLedgerCorrection =
-    /\b(wait|error|mistake|wrong|not correct|incorrect|i meant|i mean|change|correct|why did|undo|delete it|remove it)\b/i.test(lowerInput);
+  // Legacy correction regex route removed. Hard router gate owns interpretation.
 
-  if (looksLikeLedgerCorrection) {
-    const correctionState = await getUserState(from);
-    if (
-      correctionState?.state === 'ledger_last_action' ||
-      String(correctionState?.state || '').includes('ledger') ||
-      correctionState?.data?.workflowType === 'ledger'
-    ) {
-      logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_CORRECTION_ROUTE');
-      const ledgerAgent = require('../agents/ledgerWorkflowAgent');
-      await ledgerAgent.process(from, await getOrCreateUser(from), userInput, messageId, { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' });
-      return;
-    }
-  }
 
-  const looksLikeAnyLedgerCorrectionComplaint =
-    /\b(error|mistake|wrong|wahala|issue|problem|not correct|incorrect|i meant|i mean|no be|don dey|dey one place|record nonsense|entered wrong|wrong item|wrong price|wrong amount|wrong total|correct am|fix am|adjust am|you did not|you didnt|you forgot|missing|add .* to|did not add|no add)\b/i.test(lowerInput);
+  // Legacy global correction regex route removed. Hard router gate owns interpretation.
 
-  if (looksLikeAnyLedgerCorrectionComplaint) {
-    logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_CORRECTION_GLOBAL_ROUTE');
 
-    const routedUser = await getOrCreateUser(from);
+  // Legacy ledger command regex route removed. Hard router gate owns interpretation.
 
-    if (conversationRouterEnabled()) {
-      logger.info({ from: from.slice(-6), userInput }, 'TRY_CONVERSATION_ROUTER_FROM_GLOBAL_CORRECTION');
-
-      if (await tryConversationRouter({
-        from,
-        user: routedUser,
-        messageText: userInput,
-        messageId,
-        source: 'global_ledger_correction'
-      })) {
-        return;
-      }
-
-      await safeSendMessage(
-        from,
-        'I could not determine the correction request. Please rephrase.',
-        'router_uncertain'
-      );
-      return;
-    }
-
-    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
-    await ledgerAgent.process(
-      from,
-      routedUser,
-      userInput,
-      messageId,
-      { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' }
-    );
-    return;
-  }
-
-  if (looksLikeLedgerEntry || (isLedgerSession && !/^(cv|cover letter|agent|menu|help|credits|balance)$/i.test(lowerInput))) {
-    logger.info({ from: from.slice(-6), userInput }, 'FORCE_LEDGER_COMMAND_ROUTE');
-
-    const routedUser = await getOrCreateUser(from);
-
-    if (conversationRouterEnabled()) {
-      logger.info({ from: from.slice(-6), userInput }, 'TRY_CONVERSATION_ROUTER_FROM_LEDGER_COMMAND');
-
-      if (await tryConversationRouter({
-        from,
-        user: routedUser,
-        messageText: userInput,
-        messageId,
-        source: 'ledger_command_route'
-      })) {
-        return;
-      }
-
-      await safeSendMessage(
-        from,
-        'I could not determine the ledger action. Please rephrase.',
-        'router_uncertain'
-      );
-      return;
-    }
-
-    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
-    await ledgerAgent.process(
-      from,
-      routedUser,
-      userInput,
-      messageId,
-      { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' }
-    );
-    return;
-  }
 
   if (HELP_COMMANDS.includes(lowerInput)) {
     await safeSendMessage(from, getHelpMessage(), 'help');
@@ -426,24 +344,7 @@ async function processSingleMessage(message) {
 
   const activeState = await getUserState(from);
 
-  // Legacy pending_ledger_ambiguity disabled in router-first mode.
-  if (!conversationRouterEnabled()) {
-  if (activeState?.state === 'pending_ledger_ambiguity') {
-    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
-    await ledgerAgent.process(from, user, processedInput, messageId, { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' });
-    return;
-  }
-  }
-
-
-  // Legacy pending_ledger_edit disabled in router-first mode.
-  if (!conversationRouterEnabled()) {
-  if (activeState?.state === 'pending_ledger_edit') {
-    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
-    await ledgerAgent.process(from, user, processedInput, messageId, { id: '00000000-0000-0000-0000-000000000001', name: 'Alhaji' });
-    return;
-  }
-  }
+  // Legacy ledger pending-state blocks removed. LLM planner owns ledger turns.
 
 
   const activeAgent = await agentRuntime.getActiveAgent(from);
@@ -468,10 +369,8 @@ async function processSingleMessage(message) {
 
   if (intent === 'cv') {
     await handleCVIntent(from, user, processedInput, messageId, cvFeature);
-  } else if ((intent === 'sales' || intent === 'expense') && ledgerFeature && ledgerFeature.is_enabled) {
-    await handleLedger(from, user, processedInput, intent);
-  } else if (intent === 'report') {
-    await handleReport(from, user);
+  } else if ((intent === 'sales' || intent === 'expense' || intent === 'report') && ledgerFeature && ledgerFeature.is_enabled) {
+    await safeSendMessage(from, '⚠️ Ledger planner is unavailable. Please try again when AI is back online.', 'ledger_planner_unavailable');
   } else if (intent === 'cover_letter') {
     await handleCoverLetter(from, user);
   } else if (intent === 'receipt') {

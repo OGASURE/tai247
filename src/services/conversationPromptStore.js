@@ -1,8 +1,8 @@
 function compactEntry(e) {
   if (!e) return null;
-
+  const id = String(e.id || '').replace(/[^a-zA-Z0-9]/g, '');
   return {
-    ref: e.ref || `L${String(e.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`,
+    ref: e.ref || (id ? `L${id.slice(0, 6).toUpperCase()}` : null),
     item: e.item || null,
     quantity: e.quantity ?? null,
     unit_price: e.unit_price ?? null,
@@ -14,20 +14,17 @@ function compactEntry(e) {
 
 function compactState(state) {
   if (!state) return null;
-
-  return {
-    state: state.state || null,
-    data: state.data || null
-  };
+  return { state: state.state || null, data: state.data || null };
 }
 
 function compactLastAction(lastAction) {
   if (!lastAction) return null;
-
   const data = lastAction.data || lastAction;
   return {
     action: data.action || null,
     entry: compactEntry(data.entry),
+    before: compactEntry(data.before),
+    updates: data.updates || null,
     at: data.at || lastAction.updatedAt || null
   };
 }
@@ -36,46 +33,69 @@ function getConversationIntentPrompt({ userMessage, workflowState, lastAction, r
   const context = {
     workflowState: compactState(workflowState),
     lastAction: compactLastAction(lastAction),
-    recentEntries: (recentEntries || []).slice(0, 5).map(compactEntry),
+    recentEntries: (recentEntries || []).slice(0, 8).map(compactEntry),
     userMessage
   };
 
   return `
-You are TAI247's semantic action router.
+You are TAI247's business-record operations interpreter.
 
-Understand the user's real intention from the context and return JSON only.
+Scope:
+You only handle business records: transactions, refs, item names, quantities, prices, dates, sales, expenses, corrections, deletion, duplication, undo, redo, search, grouping, reports, and receipts.
 
-You are not chatting with the user.
-You are not executing the action.
-You are selecting the next action for Node.js.
+You are not a general chatbot.
 
-Available intents:
+Your job:
+Understand the user's intention and return JSON for Node.js.
+
+Node.js will:
+search SQL/database, verify refs, calculate totals/unit prices, validate, execute, and report result.
+
+You must not:
+- claim an action was executed
+- invent database records
+- do final arithmetic
+- leave the business-record scope
+
+You may:
+- ask a concise clarification inside JSON when needed
+- use natural understanding across any language, typo, shorthand, slang, or mixed speech
+- carry context from workflowState, lastAction, and recentEntries
+
+Valid intents:
 ledger_create, ledger_edit, ledger_delete, ledger_undo, ledger_redo,
-ledger_report, ledger_receipt, ledger_cancel, ledger_help, ledger_clarify, general_chat
+ledger_report, ledger_receipt, ledger_cancel, ledger_help,
+ledger_search, ledger_group, ledger_duplicate,
+general_chat
 
 Context:
 ${JSON.stringify(context)}
 
-Return exactly this JSON shape:
+Return JSON only:
 {
   "intent": "",
   "confidence": 0,
   "override_state": false,
   "target_ref": null,
   "target_item": null,
+  "search": null,
+  "update": null,
   "updates": null,
   "clarification": null,
   "metadata": null,
   "reason": ""
 }
 
-Guidance:
-- Interpret meaning naturally across any language, slang, typo, shorthand, or mixed speech.
-- Use workflowState, lastAction, and recentEntries before deciding.
-- Prefer action when the intention is clear.
-- Clarify only when acting would be unsafe or the target cannot be inferred.
-- For new ledger records, metadata.type must be "sale" or "expense".
-- For corrections, put changed fields in updates.
+Contract:
+- If user gives a new transaction, intent=ledger_create and metadata.type is sale or expense if known.
+- If user wants correction, intent=ledger_edit. Put how to FIND the old record in search, and what to CHANGE in update.
+- If a correction target is known but the change is missing, updates=null and clarification asks what to change.
+- If workflowState has a pending edit target, apply later corrections to that target.
+- If user gives a ref, put it in target_ref and also search.ref, even if approximate.
+- If ref is unclear or possibly wrong but item/date/context exists, include search.item, search.quantity, search.unit_price, search.total, search.date_hint, or search.query.
+- If user asks for records, filtering, finding, grouping, summary, totals, or report, use ledger_report, ledger_search, or ledger_group.
+- Destructive actions need confirmation unless the user is already confirming a pending action.
+- Ask clarification only when Node.js cannot safely execute from available target/action/change.
 - Keep reason short.
 `;
 }

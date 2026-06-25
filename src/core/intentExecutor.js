@@ -1,5 +1,6 @@
 const {
   getUserState,
+  setUserState,
   deleteUserState,
   setUserLastAction,
   getUserLastAction
@@ -8,18 +9,14 @@ const {
 const {
   getLedgerEntries,
   findLedgerEntryByRef,
+  updateLedgerEntryById,
   deleteLedgerEntryById,
   recordLedgerEntry
 } = require('../config/database');
 
 const { safeSendMessage } = require('../utils/messageHelpers');
+const ledgerOrchestrator = require('../services/ledgerOrchestrator');
 
-const {
-  handleLedger,
-  handleLedgerUndo,
-  handleLedgerRedo,
-  handleReport
-} = require('../handlers/ledgerHandler');
 
 function ledgerRef(entry) {
   return `L${String(entry?.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase()}`;
@@ -35,6 +32,47 @@ function isNo(text) {
 
 function entryLine(e) {
   return `${Number(e.quantity || 1)} x ${e.item} = ₦${Number(e.total || 0).toLocaleString()}`;
+}
+
+function cleanLedgerUpdates(updates) {
+  const raw = updates && typeof updates === 'object' ? updates : {};
+  const clean = {};
+
+  if (typeof raw.item === 'string' && raw.item.trim()) clean.item = raw.item.trim();
+
+  if (raw.type === 'sale' || raw.type === 'expense') clean.type = raw.type;
+
+  if (raw.quantity !== undefined && raw.quantity !== null && Number(raw.quantity) > 0) {
+    clean.quantity = Number(raw.quantity);
+  }
+
+  if (raw.unit_price !== undefined && raw.unit_price !== null && Number(raw.unit_price) >= 0) {
+    clean.unit_price = Number(raw.unit_price);
+  }
+
+  if (raw.total !== undefined && raw.total !== null && Number(raw.total) >= 0) {
+    clean.total = Number(raw.total);
+  }
+
+  if (clean.quantity && clean.unit_price !== undefined && clean.total === undefined) {
+    clean.total = clean.quantity * clean.unit_price;
+  }
+
+  if (clean.total !== undefined && clean.quantity && clean.unit_price === undefined) {
+    clean.unit_price = clean.total / clean.quantity;
+  }
+
+  return clean;
+}
+
+function updateSummary(updates) {
+  const parts = [];
+  if (updates.item !== undefined) parts.push(`item → ${updates.item}`);
+  if (updates.type !== undefined) parts.push(`type → ${updates.type}`);
+  if (updates.quantity !== undefined) parts.push(`quantity → ${updates.quantity}`);
+  if (updates.unit_price !== undefined) parts.push(`unit price → ₦${Number(updates.unit_price).toLocaleString()}`);
+  if (updates.total !== undefined) parts.push(`total → ₦${Number(updates.total).toLocaleString()}`);
+  return parts.join(', ');
 }
 
 function resolveRefFromRecent(intent, context) {
@@ -66,71 +104,42 @@ function resolveRefFromRecent(intent, context) {
   return targetRef || null;
 }
 
-async function executePendingDeleteReply(intent, context) {
-  const { from, user, message } = context;
-  const state = await getUserState(from);
+// Legacy pending delete reply removed. Planner/executor owns delete flow.
 
-  if (!state || state.state !== 'pending_ledger_delete') return null;
-
-  const ref = state.data?.ref;
-
-  if (isNo(message) || intent.intent === 'ledger_cancel') {
-    await deleteUserState(from);
-    return {
-      success: true,
-      message: `❌ Delete cancelled for #${ref}.`
-    };
-  }
-
-  if (isYes(message) || intent.intent === 'ledger_delete') {
-    const entry = await findLedgerEntryByRef(user.id, ref);
-
-    if (!entry) {
-      await deleteUserState(from);
-      return {
-        success: false,
-        message: `I could not find #${ref}.`
-      };
-    }
-
-    const deleted = await deleteLedgerEntryById(user.id, entry.id);
-    await deleteUserState(from);
-
-    await setUserLastAction(from, {
-      action: 'delete',
-      entry: deleted,
-      at: Date.now()
-    }, 3600);
-
-    return {
-      success: true,
-      message: `🗑️ Deleted #${ledgerRef(deleted)}\nUNDO → restore`
-    };
-  }
-
-  return null;
-}
 
 async function executeIntent(intent, context) {
   const { from, user, message } = context;
 
-  const pendingDeleteResult = await executePendingDeleteReply(intent, context);
-  if (pendingDeleteResult) return pendingDeleteResult;
-
   switch (intent.intent) {
     case 'ledger_undo':
       await deleteUserState(from);
-      await handleLedgerUndo(from, user);
-      return { success: true, message: null };
+      return { success: false, message: 'Undo is being moved to the new planner engine.' };
 
     case 'ledger_redo':
       await deleteUserState(from);
-      await handleLedgerRedo(from, user);
-      return { success: true, message: null };
+      return { success: false, message: 'Redo is being moved to the new planner engine.' };
 
     case 'ledger_cancel':
       await deleteUserState(from);
       return { success: true, message: '✅ Current ledger mode cleared.' };
+
+    
+    case 'ledger_edit': {
+
+      const review =
+        await ledgerOrchestrator.executePlan(
+          user,
+          intent
+        );
+
+      return {
+        success: review?.success !== false,
+        message:
+          review?.message ||
+          'Ledger edit processed.'
+      };
+    }
+
 
     case 'ledger_delete': {
       const targetRef = resolveRefFromRecent(intent, context);
@@ -151,42 +160,54 @@ async function executeIntent(intent, context) {
         };
       }
 
-      await require('../config/redis').setUserState(from, 'pending_ledger_delete', {
-        ref: ledgerRef(entry),
-        entryId: entry.id,
-        startedAt: Date.now()
-      }, 1800);
+      const review =
+        await ledgerOrchestrator.executePlan(
+          user,
+          {
+            ...intent,
+            confirmed: true
+          }
+        );
 
       return {
-        success: true,
-        message: `⚠️ Delete #${ledgerRef(entry)}?\n\n${entryLine(entry)}\n\nYES → delete\nNO → cancel`
+        success: review?.success !== false,
+        message: review?.message || null
       };
     }
 
-    case 'ledger_report':
-      await handleReport(from, user);
-      return { success: true, message: null };
+    case 'ledger_report': {
+      const review =
+        await ledgerOrchestrator.executePlan(
+          user,
+          intent
+        );
+
+      return {
+        success: review?.success !== false,
+        message: review?.message || null
+      };
+    }
 
     case 'ledger_create': {
       await deleteUserState(from);
 
-      const rawType = String(intent.metadata?.type || '').toLowerCase();
-      const intentType = rawType === 'expense' ? 'expense' : 'sales';
+      const review =
+        await ledgerOrchestrator.executePlan(
+          user,
+          intent
+        );
 
-      await handleLedger(from, user, message, intentType);
-      return { success: true, message: null };
+      return {
+        success: review?.success !== false,
+        message: review?.message || null
+      };
     }
 
-    case 'ledger_clarify':
-      return {
-        success: true,
-        message: intent.clarification || 'Please explain that a little more.'
-      };
 
     default:
       return {
         success: false,
-        message: 'I did not understand that yet.'
+        message: intent.clarification || 'I can help with sales, expenses, corrections, reports, receipts, undo, redo, search, or grouping. What should I do in the ledger?'
       };
   }
 }
