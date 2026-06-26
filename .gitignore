@@ -66,3 +66,4 @@ scripts/test-*.js
 # =================================
 uploads/
 tmp/
+backups/
