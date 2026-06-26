@@ -1,0 +1,30 @@
+src/routes/whatsapp.js:33:const { handleLedger, handleReport } = require('../handlers/ledgerHandler');
+src/routes/whatsapp.js:41:const ledgerWorkflowAgent = require('../agents/ledgerWorkflowAgent');
+src/routes/whatsapp.js:45:agentRuntime.registerWorkflow('ledger', ledgerWorkflowAgent);
+src/routes/whatsapp.js:350:  // Legacy pending_ledger_ambiguity disabled in router-first mode.
+src/routes/whatsapp.js:352:  if (activeState?.state === 'pending_ledger_ambiguity') {
+src/routes/whatsapp.js:353:    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
+src/routes/whatsapp.js:360:  // Legacy pending_ledger_edit disabled in router-first mode.
+src/routes/whatsapp.js:362:  if (activeState?.state === 'pending_ledger_edit') {
+src/routes/whatsapp.js:363:    const ledgerAgent = require('../agents/ledgerWorkflowAgent');
+src/routes/whatsapp.js:395:    await handleReport(from, user);
+src/services/conversationPromptStore.js:69:ledger_clarify, general_chat
+src/services/conversationIntentRouter.js:56:        intent: 'ledger_clarify',
+src/services/groqClient.js:1113:    "intent": "ledger_create|ledger_edit|ledger_delete|ledger_clarify",
+src/services/groqClient.js:1145:=> corrected_action.intent="ledger_clarify"
+src/services/conversationIntentValidator.js:14:  'ledger_clarify',
+src/services/conversationIntentValidator.js:21:      intent: 'ledger_clarify',
+src/services/conversationIntentValidator.js:34:  let intent = VALID_INTENTS.has(raw.intent) ? raw.intent : 'ledger_clarify';
+src/services/conversationIntentValidator.js:39:    intent === 'ledger_clarify' &&
+src/services/conversationIntentValidator.js:44:    intent === 'ledger_clarify' &&
+src/services/ledgerOrchestrator.js:27:    plan.intent = 'ledger_clarify';
+src/core/intentExecutor.js:22:  handleLedgerUndo,
+src/core/intentExecutor.js:23:  handleLedgerRedo,
+src/core/intentExecutor.js:24:  handleReport
+src/core/intentExecutor.js:25:} = require('../handlers/ledgerHandler');
+src/core/intentExecutor.js:117:  if (!state || state.state !== 'pending_ledger_delete') return null;
+src/core/intentExecutor.js:167:      await handleLedgerUndo(from, user);
+src/core/intentExecutor.js:172:      await handleLedgerRedo(from, user);
+src/core/intentExecutor.js:216:      await setUserState(from, 'pending_ledger_delete', {
+src/core/intentExecutor.js:229:      await handleReport(from, user);
+src/core/intentExecutor.js:242:    case 'ledger_clarify':

@@ -129,7 +129,10 @@ async function executeIntent(intent, context) {
       const review =
         await ledgerOrchestrator.executePlan(
           user,
-          intent
+          {
+            ...intent,
+            from
+          }
         );
 
       return {
@@ -179,7 +182,10 @@ async function executeIntent(intent, context) {
       const review =
         await ledgerOrchestrator.executePlan(
           user,
-          intent
+          {
+            ...intent,
+            from
+          }
         );
 
       return {
@@ -194,7 +200,10 @@ async function executeIntent(intent, context) {
       const review =
         await ledgerOrchestrator.executePlan(
           user,
-          intent
+          {
+            ...intent,
+            from
+          }
         );
 
       return {

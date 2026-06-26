@@ -4,6 +4,7 @@ const VALID_INTENTS = new Set([
   'ledger_delete',
   'ledger_undo',
   'ledger_redo',
+  'ledger_clarify',
   'ledger_report',
   'ledger_receipt',
   'ledger_cancel',

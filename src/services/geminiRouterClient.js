@@ -27,7 +27,7 @@ async function routeWithGemini(prompt) {
   if (!genAI) throw new Error('Gemini not configured');
 
   const model = genAI.getGenerativeModel({
-    model: process.env.GEMINI_ROUTER_MODEL || 'gemini-1.5-flash'
+    model: process.env.GEMINI_ROUTER_MODEL || 'gemini-3.5-flash'
   });
 
   const result = await model.generateContent([

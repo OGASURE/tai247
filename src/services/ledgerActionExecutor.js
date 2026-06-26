@@ -1,12 +1,3 @@
-
-function safeMoney(value) {
-  const n = Number(value || 0);
-  if (!Number.isFinite(n)) return 0;
-  if (n > 999999999) return 999999999;
-  if (n < -999999999) return -999999999;
-  return n;
-}
-
 const {
   updateLedgerEntryById,
   recordLedgerEntry,
@@ -27,8 +18,8 @@ function cleanUpdate(update = {}) {
   if (update.type === 'sale' || update.type === 'expense') u.type = update.type;
 
   const quantity = num(update.quantity, null);
-  const unitPrice = num(update.safeMoney(unit_price), null);
-  const total = num(update.safeMoney(total), null);
+  const unitPrice = num(update.unit_price, null);
+  const total = num(update.total, null);
 
   if (quantity !== null) u.quantity = quantity;
   if (unitPrice !== null) u.unit_price = unitPrice;
@@ -57,6 +48,12 @@ function getUpdatePlan(plan = {}) {
 function safeMoney(value) {
   const n = Number(value || 0);
   if (!Number.isFinite(n)) return 0;
+
+  // Temporary cap for current DB numeric precision.
+  // Larger transactions should be stored after DB migration to bigger numeric.
+  if (n > 99999999) return 99999999;
+  if (n < -99999999) return -99999999;
+
   return n;
 }
 
@@ -87,6 +84,21 @@ async function createEntry(user, plan) {
   const unitPrice = safeMoney(unitPriceRaw);
   const total = safeMoney(totalRaw);
 
+  if (!item || item === 'item' || !quantity || quantity <= 0 || unitPrice <= 0 || total <= 0) {
+    return {
+      success: false,
+      status: 'needs_standard_format',
+      message:
+        'Please use the standard format:\n\n' +
+        'Sales:\n' +
+        'I sold [quantity] [item] for [total amount] at [unit price] per unit\n\n' +
+        'Expenses:\n' +
+        'I bought [quantity] [item] for [total amount] at [unit price] per unit\n\n' +
+        'Example:\n' +
+        'I sold 7 Prime shaft for 70000 at 10000 per unit'
+    };
+  }
+
   const saved = await recordLedgerEntry(
     user.id,
     type,
@@ -101,11 +113,38 @@ async function createEntry(user, plan) {
     }
   );
 
+  let message = `✅ Saved #L${String(saved.id).slice(0, 6).toUpperCase()}\n${quantity} x ${item} = ₦${Number(total).toLocaleString()}`;
+
+  try {
+    const { getLedgerEntries } = require('../config/database');
+    const { renderLedgerPNG } = require('./ledgerRenderer');
+    const { sendWhatsAppImage } = require('./whatsappSender');
+
+    const from = plan.from || plan.phone || plan.metadata?.from || plan.original_from;
+
+    if (from) {
+      const latest = await getLedgerEntries(user.id, 30, 10, 0);
+      const png = await renderLedgerPNG(latest, user.id, 'Last 10 Transactions');
+
+      if (png?.url) {
+        await sendWhatsAppImage(from, png.url, message);
+        return {
+          success: true,
+          status: 'created_image_sent',
+          entry: saved,
+          message: null
+        };
+      }
+    }
+  } catch (error) {
+    // Do not fail the save because image generation failed.
+  }
+
   return {
     success: true,
     status: 'created',
     entry: saved,
-    message: `✅ Saved #L${String(saved.id).slice(0, 6).toUpperCase()}\n${quantity} x ${item} = ₦${Number(total).toLocaleString()}`
+    message
   };
 }
 
@@ -196,8 +235,47 @@ async function redoAction(user, plan) {
 }
 
 async function generateReport(user, plan) {
-  return { success: false, status: 'needs_user_clarification', message: 'Report is still handled by the legacy report path for now.' };
+  const { getLedgerEntries } = require('../config/database');
+  const { sendWhatsAppImage } = require('./whatsappSender');
+
+  const from = plan.from || plan.phone || plan.metadata?.from || plan.original_from;
+
+  const entries = await getLedgerEntries(user.id, 30, 500, 0);
+
+  if (!entries || entries.length === 0) {
+    return {
+      success: true,
+      status: 'empty_report',
+      message: '📒 No transactions yet.'
+    };
+  }
+
+  const { renderLedgerPNG } = require('./ledgerRenderer');
+  const png = await renderLedgerPNG(entries, user.id, 'Ledger Report');
+
+  if (from && png?.url) {
+    await sendWhatsAppImage(from, png.url, '📊 Ledger report');
+    return {
+      success: true,
+      status: 'report_image_sent',
+      message: `📊 Ledger report sent as image.
+
+Reply:
+* REPORT PDF
+* REPORT CSV
+* REPORT EXCEL`
+    };
+  }
+
+  return {
+    success: true,
+    status: 'report_ready',
+    image: png,
+    message: '📊 Ledger report generated.'
+  };
 }
+
+
 
 module.exports = {
   createEntry,

@@ -4,6 +4,15 @@ const { executeIntent } = require('./intentExecutor');
 const { reviewActionResult } = require('./actionReviewer');
 const { safeSendMessage } = require('../utils/messageHelpers');
 const logger = require('../utils/logger');
+const { deleteUserState } = require('../config/redis');
+
+
+function looksLikeNewTransaction(text = '') {
+  const t = String(text || '').toLowerCase();
+  const hasAction = /\b(sold|sell|sale|bought|buy|expense|paid|don sell|bin sell|na now|i sold|i bought)\b/i.test(t);
+  const numbers = t.match(/\d[\d,]*(?:\.\d+)?/g) || [];
+  return hasAction && numbers.length >= 2;
+}
 
 async function routeConversationTurn({ from, user, message, messageId, intent }) {
   try {

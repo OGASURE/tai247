@@ -673,6 +673,263 @@ async function deleteLedgerEntryById(userId, entryId) {
 }
 
 
+
+
+// =====================================================
+// LEDGER EXTENDED DATA OPERATIONS
+// =====================================================
+
+function cleanLedgerNumber(value, fallback = null) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(String(value).replace(/,/g, ''));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+async function recordLedgerBulkEntries(userId, entries, rawInput = '') {
+  UserIdSchema.parse(userId);
+
+  if (!Array.isArray(entries) || !entries.length) {
+    throw new Error('No ledger entries supplied');
+  }
+
+  const rows = entries.map(entry => ({
+    user_id: userId,
+    type: entry.type || 'sale',
+    item: entry.item,
+    quantity: cleanLedgerNumber(entry.quantity, 1),
+    unit_price: cleanLedgerNumber(entry.unit_price, 0),
+    total: cleanLedgerNumber(entry.total, 0),
+    raw_input: rawInput,
+    ai_structured: entry,
+    confirmed: true
+  }));
+
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .insert(rows)
+    .select();
+
+  if (error) throw new Error(`Failed to record bulk ledger entries: ${error.message}`);
+  return data || [];
+}
+
+async function findLedgerEntryById(userId, entryId) {
+  UserIdSchema.parse(userId);
+
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .eq('user_id', userId)
+    .eq('id', entryId)
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to find ledger entry by id: ${error.message}`);
+  return data;
+}
+
+async function getLedgerEntriesByDate(userId, startDate, endDate, limit = 500, offset = 0) {
+  UserIdSchema.parse(userId);
+  const { limit: safeLimit, offset: safeOffset } = safePagination(limit, offset);
+
+  let query = supabase
+    .from('ledger_entries')
+    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+
+  if (startDate) query = query.gte('created_at', new Date(startDate).toISOString());
+  if (endDate) query = query.lte('created_at', new Date(endDate).toISOString());
+
+  const { data, error } = await query;
+  if (error) throw new Error(`Failed to fetch ledger entries by date: ${error.message}`);
+  return data || [];
+}
+
+async function getLedgerEntriesByType(userId, type, days = 365, limit = 500) {
+  UserIdSchema.parse(userId);
+  LedgerTypeSchema.parse(type);
+
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - days);
+
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .eq('user_id', userId)
+    .eq('type', type)
+    .gte('created_at', startDate.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(`Failed to fetch ledger entries by type: ${error.message}`);
+  return data || [];
+}
+
+async function getLedgerEntriesByItem(userId, item, days = 365, limit = 500) {
+  UserIdSchema.parse(userId);
+
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - days);
+
+  const { data, error } = await supabase
+    .from('ledger_entries')
+    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .eq('user_id', userId)
+    .ilike('item', `%${String(item || '').trim()}%`)
+    .gte('created_at', startDate.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(`Failed to fetch ledger entries by item: ${error.message}`);
+  return data || [];
+}
+
+async function searchLedgerEntries(userId, criteria = {}, limit = 50) {
+  UserIdSchema.parse(userId);
+
+  const startDate = criteria.startDate || criteria.start_date || null;
+  const endDate = criteria.endDate || criteria.end_date || null;
+  const item = criteria.item || criteria.target_item || null;
+  const type = criteria.type || null;
+  const unitPrice = cleanLedgerNumber(criteria.unit_price, null);
+  const total = cleanLedgerNumber(criteria.total, null);
+  const quantity = cleanLedgerNumber(criteria.quantity, null);
+  const queryText = criteria.query || criteria.text || null;
+
+  let query = supabase
+    .from('ledger_entries')
+    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (startDate) query = query.gte('created_at', new Date(startDate).toISOString());
+  if (endDate) query = query.lte('created_at', new Date(endDate).toISOString());
+  if (type === 'sale' || type === 'expense') query = query.eq('type', type);
+  if (item) query = query.ilike('item', `%${String(item).trim()}%`);
+  if (unitPrice !== null) query = query.eq('unit_price', unitPrice);
+  if (total !== null) query = query.eq('total', total);
+  if (quantity !== null) query = query.eq('quantity', quantity);
+  if (queryText) query = query.or(`item.ilike.%${queryText}%,raw_input.ilike.%${queryText}%`);
+
+  const { data, error } = await query;
+  if (error) throw new Error(`Failed to search ledger entries: ${error.message}`);
+  return data || [];
+}
+
+async function updateLedgerEntryByRef(userId, ref, updates) {
+  const entry = await findLedgerEntryByRef(userId, ref);
+  if (!entry) return null;
+  return updateLedgerEntryById(userId, entry.id, updates);
+}
+
+async function deleteLedgerEntryByRef(userId, ref) {
+  const entry = await findLedgerEntryByRef(userId, ref);
+  if (!entry) return null;
+  return deleteLedgerEntryById(userId, entry.id);
+}
+
+async function getLedgerSummary(userId, days = 30) {
+  const rows = await getLedgerEntries(userId, days, 5000);
+
+  let totalSales = 0;
+  let totalExpenses = 0;
+  let salesCount = 0;
+  let expenseCount = 0;
+
+  for (const row of rows || []) {
+    const amount = Number(row.total || 0);
+    if (row.type === 'expense') {
+      totalExpenses += amount;
+      expenseCount++;
+    } else {
+      totalSales += amount;
+      salesCount++;
+    }
+  }
+
+  return {
+    totalSales,
+    totalExpenses,
+    netProfit: totalSales - totalExpenses,
+    totalTransactions: rows.length,
+    salesCount,
+    expenseCount,
+    periodDays: days
+  };
+}
+
+async function getLedgerBalance(userId, days = 365) {
+  const summary = await getLedgerSummary(userId, days);
+  return summary.netProfit;
+}
+
+async function groupLedgerEntriesByDate(userId, days = 365) {
+  const rows = await getLedgerEntries(userId, days, 5000);
+  const groups = {};
+
+  for (const row of rows || []) {
+    const key = String(row.created_at || '').slice(0, 10);
+    if (!groups[key]) groups[key] = { date: key, sales: 0, expenses: 0, count: 0, entries: [] };
+    if (row.type === 'expense') groups[key].expenses += Number(row.total || 0);
+    else groups[key].sales += Number(row.total || 0);
+    groups[key].count++;
+    groups[key].entries.push(row);
+  }
+
+  return Object.values(groups);
+}
+
+async function groupLedgerEntriesByItem(userId, days = 365) {
+  const rows = await getLedgerEntries(userId, days, 5000);
+  const groups = {};
+
+  for (const row of rows || []) {
+    const key = String(row.item || 'unknown').toLowerCase();
+    if (!groups[key]) groups[key] = { item: row.item, sales: 0, expenses: 0, quantity: 0, count: 0, entries: [] };
+    if (row.type === 'expense') groups[key].expenses += Number(row.total || 0);
+    else groups[key].sales += Number(row.total || 0);
+    groups[key].quantity += Number(row.quantity || 0);
+    groups[key].count++;
+    groups[key].entries.push(row);
+  }
+
+  return Object.values(groups);
+}
+
+async function groupLedgerEntriesByType(userId, days = 365) {
+  const rows = await getLedgerEntries(userId, days, 5000);
+
+  return {
+    sale: rows.filter(r => r.type === 'sale'),
+    expense: rows.filter(r => r.type === 'expense')
+  };
+}
+
+async function getLedgerStats(userId, days = 365) {
+  const rows = await getLedgerEntries(userId, days, 5000);
+  const totals = rows.map(r => Number(r.total || 0));
+  const sum = totals.reduce((a, b) => a + b, 0);
+
+  return {
+    count: rows.length,
+    total: sum,
+    average: rows.length ? sum / rows.length : 0,
+    max: rows.length ? Math.max(...totals) : 0,
+    min: rows.length ? Math.min(...totals) : 0
+  };
+}
+
+async function getTopSellingItems(userId, days = 365, limit = 10) {
+  const grouped = await groupLedgerEntriesByItem(userId, days);
+
+  return grouped
+    .sort((a, b) => b.sales - a.sales)
+    .slice(0, limit);
+}
+
+
 // =====================================================
 // SUPPORT TICKET OPERATIONS
 // =====================================================
@@ -945,3 +1202,22 @@ module.exports = {
 
 // Export supabase for health checks
 module.exports.supabase = supabase;
+
+
+// Extended ledger operation exports
+module.exports.recordLedgerBulkEntries = recordLedgerBulkEntries;
+module.exports.findLedgerEntryById = findLedgerEntryById;
+module.exports.getLedgerEntriesByDate = getLedgerEntriesByDate;
+module.exports.getLedgerEntriesByType = getLedgerEntriesByType;
+module.exports.getLedgerEntriesByItem = getLedgerEntriesByItem;
+module.exports.searchLedgerEntries = searchLedgerEntries;
+module.exports.updateLedgerEntryByRef = updateLedgerEntryByRef;
+module.exports.deleteLedgerEntryByRef = deleteLedgerEntryByRef;
+module.exports.getLedgerSummary = getLedgerSummary;
+module.exports.getLedgerBalance = getLedgerBalance;
+module.exports.groupLedgerEntriesByDate = groupLedgerEntriesByDate;
+module.exports.groupLedgerEntriesByItem = groupLedgerEntriesByItem;
+module.exports.groupLedgerEntriesByType = groupLedgerEntriesByType;
+module.exports.getLedgerStats = getLedgerStats;
+module.exports.getTopSellingItems = getTopSellingItems;
+
