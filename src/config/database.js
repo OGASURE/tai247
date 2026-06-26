@@ -557,11 +557,67 @@ async function refundWallet(userId, amount, reason, reference) {
   return data;
 }
 
+
+// =====================================================
+// BUSINESS PROFILE OPERATIONS
+// =====================================================
+
+async function getBusinessProfile(userId) {
+  UserIdSchema.parse(userId);
+
+  const { data, error } = await supabase
+    .from('business_profiles')
+    .select('id, user_id, business_name, business_phone, business_email, business_address, website, logo_url, brand_color, registration_number, tax_id, profile_data, source_channel, plan_tier, created_at, updated_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to fetch business profile: ${error.message}`);
+  return data || null;
+}
+
+async function upsertBusinessProfile(userId, updates = {}) {
+  UserIdSchema.parse(userId);
+
+  const allowed = {
+    user_id: userId,
+    updated_at: new Date().toISOString()
+  };
+
+  const fields = [
+    'business_name',
+    'business_phone',
+    'business_email',
+    'business_address',
+    'website',
+    'logo_url',
+    'brand_color',
+    'registration_number',
+    'tax_id',
+    'profile_data',
+    'source_channel',
+    'plan_tier'
+  ];
+
+  for (const field of fields) {
+    if (updates[field] !== undefined) allowed[field] = updates[field];
+  }
+
+  const { data, error } = await supabase
+    .from('business_profiles')
+    .upsert(allowed, { onConflict: 'user_id' })
+    .select()
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to save business profile: ${error.message}`);
+  return data;
+}
+
+
 // =====================================================
 // LEDGER OPERATIONS
 // =====================================================
 
-async function recordLedgerEntry(userId, type, item, quantity, unitPrice, total, rawInput, aiStructured) {
+async function recordLedgerEntry(userId, type, item, quantity, unitPrice, total, rawInput, aiStructured, itemNote = null) {
   UserIdSchema.parse(userId);
   LedgerTypeSchema.parse(type);
   
@@ -594,7 +650,7 @@ async function getLedgerEntries(userId, days = 7, limit = 500, offset = 0) {
   
   const { data, error } = await supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, created_at')
     .eq('user_id', userId)
     .gte('created_at', startDate.toISOString())
     .order('created_at', { ascending: false })
@@ -619,7 +675,7 @@ async function findLedgerEntryByRef(userId, ref) {
 
   const { data, error } = await supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(500);
@@ -640,6 +696,7 @@ async function updateLedgerEntryById(userId, entryId, updates) {
   const allowed = {};
   if (updates.type) allowed.type = updates.type;
   if (updates.item) allowed.item = updates.item;
+  if (updates.item_note !== undefined) allowed.item_note = updates.item_note;
   if (updates.quantity !== undefined) allowed.quantity = updates.quantity;
   if (updates.unit_price !== undefined) allowed.unit_price = updates.unit_price;
   if (updates.total !== undefined) allowed.total = updates.total;
@@ -718,7 +775,7 @@ async function findLedgerEntryById(userId, entryId) {
 
   const { data, error } = await supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, raw_input, ai_structured, created_at')
     .eq('user_id', userId)
     .eq('id', entryId)
     .maybeSingle();
@@ -733,7 +790,7 @@ async function getLedgerEntriesByDate(userId, startDate, endDate, limit = 500, o
 
   let query = supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, raw_input, ai_structured, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .range(safeOffset, safeOffset + safeLimit - 1);
@@ -755,7 +812,7 @@ async function getLedgerEntriesByType(userId, type, days = 365, limit = 500) {
 
   const { data, error } = await supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, raw_input, ai_structured, created_at')
     .eq('user_id', userId)
     .eq('type', type)
     .gte('created_at', startDate.toISOString())
@@ -774,7 +831,7 @@ async function getLedgerEntriesByItem(userId, item, days = 365, limit = 500) {
 
   const { data, error } = await supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, raw_input, ai_structured, created_at')
     .eq('user_id', userId)
     .ilike('item', `%${String(item || '').trim()}%`)
     .gte('created_at', startDate.toISOString())
@@ -799,7 +856,7 @@ async function searchLedgerEntries(userId, criteria = {}, limit = 50) {
 
   let query = supabase
     .from('ledger_entries')
-    .select('id, type, item, quantity, unit_price, total, raw_input, ai_structured, created_at')
+    .select('id, type, item, item_note, quantity, unit_price, total, raw_input, ai_structured, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -811,7 +868,7 @@ async function searchLedgerEntries(userId, criteria = {}, limit = 50) {
   if (unitPrice !== null) query = query.eq('unit_price', unitPrice);
   if (total !== null) query = query.eq('total', total);
   if (quantity !== null) query = query.eq('quantity', quantity);
-  if (queryText) query = query.or(`item.ilike.%${queryText}%,raw_input.ilike.%${queryText}%`);
+  if (queryText) query = query.or(`item.ilike.%${queryText}%,item_note.ilike.%${queryText}%,raw_input.ilike.%${queryText}%`);
 
   const { data, error } = await query;
   if (error) throw new Error(`Failed to search ledger entries: ${error.message}`);
@@ -1175,6 +1232,8 @@ module.exports = {
   getWalletTransactions,
   refundWallet,
   // Ledger operations
+  getBusinessProfile,
+  upsertBusinessProfile,
   recordLedgerEntry,
   getLedgerEntries,
   findLedgerEntryByRef,

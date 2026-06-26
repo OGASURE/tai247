@@ -5,6 +5,7 @@ const {
 } = require('../config/database');
 
 const { refOf } = require('./ledgerSearchService');
+const { getBusinessProfileForUser } = require('./businessProfileService');
 
 function num(v, fallback = null) {
   if (v === undefined || v === null || v === '') return fallback;
@@ -48,12 +49,6 @@ function getUpdatePlan(plan = {}) {
 function safeMoney(value) {
   const n = Number(value || 0);
   if (!Number.isFinite(n)) return 0;
-
-  // Temporary cap for current DB numeric precision.
-  // Larger transactions should be stored after DB migration to bigger numeric.
-  if (n > 99999999) return 99999999;
-  if (n < -99999999) return -99999999;
-
   return n;
 }
 
@@ -65,6 +60,7 @@ async function createEntry(user, plan) {
 
   const type = metadata.type || plan.type || 'sale';
   const item = plan.item || metadata.item || update.item || plan.target_item || 'item';
+  const itemNote = plan.item_note || metadata.item_note || metadata.note || metadata.vendor || update.item_note || update.note || null;
   const quantity = Number(plan.quantity || metadata.quantity || update.quantity || 1);
 
   const unitPriceRaw =
@@ -81,8 +77,16 @@ async function createEntry(user, plan) {
     update.total ??
     (Number(unitPriceRaw || 0) * quantity);
 
-  const unitPrice = safeMoney(unitPriceRaw);
-  const total = safeMoney(totalRaw);
+  let unitPrice = safeMoney(unitPriceRaw);
+  let total = safeMoney(totalRaw);
+
+  if ((!unitPrice || unitPrice <= 0) && quantity > 0 && total > 0) {
+    unitPrice = safeMoney(total / quantity);
+  }
+
+  if ((!total || total <= 0) && quantity > 0 && unitPrice > 0) {
+    total = safeMoney(unitPrice * quantity);
+  }
 
   if (!item || item === 'item' || !quantity || quantity <= 0 || unitPrice <= 0 || total <= 0) {
     return {
@@ -109,11 +113,13 @@ async function createEntry(user, plan) {
     plan.original_message || '',
     {
       planner: true,
+      item_note: itemNote,
       plan
-    }
+    },
+    itemNote
   );
 
-  let message = `✅ Saved #L${String(saved.id).slice(0, 6).toUpperCase()}\n${quantity} x ${item} = ₦${Number(total).toLocaleString()}`;
+  let message = `✅ Saved #L${String(saved.id).slice(0, 6).toUpperCase()}\n${quantity} x ${item}${itemNote ? ' — ' + itemNote : ''} = ₦${Number(total).toLocaleString()}`;
 
   try {
     const { getLedgerEntries } = require('../config/database');
@@ -124,7 +130,8 @@ async function createEntry(user, plan) {
 
     if (from) {
       const latest = await getLedgerEntries(user.id, 30, 10, 0);
-      const png = await renderLedgerPNG(latest, user.id, 'Last 10 Transactions');
+      const profile = await getBusinessProfileForUser(user.id);
+      const png = await renderLedgerPNG(latest, user.id, 'Last 10 Transactions', profile);
 
       if (png?.url) {
         await sendWhatsAppImage(from, png.url, message);
@@ -251,7 +258,8 @@ async function generateReport(user, plan) {
   }
 
   const { renderLedgerPNG } = require('./ledgerRenderer');
-  const png = await renderLedgerPNG(entries, user.id, 'Ledger Report');
+  const profile = await getBusinessProfileForUser(user.id);
+  const png = await renderLedgerPNG(entries, user.id, 'Ledger Report', profile);
 
   if (from && png?.url) {
     await sendWhatsAppImage(from, png.url, '📊 Ledger report');

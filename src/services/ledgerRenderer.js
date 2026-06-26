@@ -38,7 +38,7 @@ function buildRows(entries) {
       time: created.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }),
       type: entry.type === 'expense' ? 'Expense' : 'Sale',
       qty: String(qty),
-      item: String(entry.item || 'Transaction').slice(0, 24),
+      description: String(`${entry.item || 'Transaction'}${entry.item_note ? ' — ' + entry.item_note : ''}`).slice(0, 34),
       unit: money(unit),
       total: money(total)
     };
@@ -75,7 +75,7 @@ function buildLedgerSVG(entries, title = 'Last 10 Transactions') {
       <text x="${cols.time}" y="${y}" class="cell">${escapeXml(r.time)}</text>
       <text x="${cols.type}" y="${y}" class="cell">${escapeXml(r.type)}</text>
       <text x="${cols.qty}" y="${y}" class="cell">${escapeXml(r.qty)}</text>
-      <text x="${cols.item}" y="${y}" class="cell">${escapeXml(r.item)}</text>
+      <text x="${cols.item}" y="${y}" class="cell">${escapeXml(r.description)}</text>
       <text x="${cols.unit}" y="${y}" class="cell">${escapeXml(r.unit)}</text>
       <text x="${cols.total}" y="${y}" class="cell bold">${escapeXml(r.total)}</text>
     `;
@@ -104,7 +104,7 @@ function buildLedgerSVG(entries, title = 'Last 10 Transactions') {
     <text x="${cols.time}" y="143" class="head">Time</text>
     <text x="${cols.type}" y="143" class="head">Type</text>
     <text x="${cols.qty}" y="143" class="head">Qty</text>
-    <text x="${cols.item}" y="143" class="head">Item</text>
+    <text x="${cols.item}" y="143" class="head">Item Description</text>
     <text x="${cols.unit}" y="143" class="head">Unit Price</text>
     <text x="${cols.total}" y="143" class="head">Total</text>
 

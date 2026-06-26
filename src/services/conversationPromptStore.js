@@ -98,10 +98,23 @@ Return JSON only:
   "clarification": null,
   "metadata": null,
   "reason": ""
+
+Metadata for ledger_create may include:
+{
+  "type": "sale|expense",
+  "item": "core item name",
+  "item_note": "extra context such as from/to person, size, location, purpose, supplier, customer, batch, condition, or other searchable detail",
+  "quantity": number,
+  "unit_price": number,
+  "total": number
+}
 }
 
 Contract:
-- If user gives a new transaction, intent=ledger_create and metadata.type is sale or expense if known.
+- If user gives a new transaction, intent=ledger_create and metadata.type is sale or expense if known. Put the core product/service in metadata.item and extra searchable context in metadata.item_note.
+- If the user clearly gives quantity and total amount using words like "for", "total", or equivalent meaning, return metadata.total and metadata.quantity. Node.js may derive unit_price.
+- If the user clearly gives quantity and unit price using words like "each", "per unit", "@", or "x", return metadata.unit_price and metadata.quantity. Node.js may derive total.
+- If the user only gives item + quantity + bare amount without clear total/unit meaning, use ledger_clarify and ask for standard format.
 - If the transaction/action is unclear or could reasonably mean more than one thing, intent=ledger_clarify and put the question in clarification.
 - If user wants correction, intent=ledger_edit. Put how to FIND the old record in search, and what to CHANGE in update.
 - If a correction target is known but the change is missing, updates=null and clarification asks what to change.

@@ -110,6 +110,43 @@ function resolveRefFromRecent(intent, context) {
 async function executeIntent(intent, context) {
   const { from, user, message } = context;
 
+  const currentState = await getUserState(from);
+
+  if (currentState?.state === 'pending_ledger_delete') {
+    if (isNo(message)) {
+      await deleteUserState(from);
+      return { success: true, message: '✅ Delete cancelled.' };
+    }
+
+    if (isYes(message)) {
+      const pending = currentState.data || {};
+      const targetRef = pending.target_ref;
+
+      const review = await ledgerOrchestrator.executePlan(
+        user,
+        {
+          intent: 'ledger_delete',
+          confirmed: true,
+          target_ref: targetRef,
+          search: { ref: targetRef },
+          from
+        }
+      );
+
+      await deleteUserState(from);
+
+      return {
+        success: review?.success !== false,
+        message: review?.message || null
+      };
+    }
+
+    return {
+      success: true,
+      message: 'Please reply YES to delete or CANCEL to keep it.'
+    };
+  }
+
   switch (intent.intent) {
     case 'ledger_undo':
       await deleteUserState(from);
@@ -150,7 +187,7 @@ async function executeIntent(intent, context) {
       if (!targetRef) {
         return {
           success: false,
-          message: 'Which transaction should I delete?'
+          message: 'Which transaction should I delete? Send the Ref, like DELETE L123ABC.'
         };
       }
 
@@ -163,14 +200,35 @@ async function executeIntent(intent, context) {
         };
       }
 
+      if (!intent.confirmed) {
+        await setUserState(from, 'pending_ledger_delete', {
+          target_ref: targetRef,
+          entry_id: entry.id,
+          item: entry.item,
+          quantity: entry.quantity,
+          total: entry.total
+        }, 900);
+
+        return {
+          success: true,
+          message:
+            `⚠️ Confirm delete #${targetRef}?\n` +
+            `${Number(entry.quantity || 1)} x ${entry.item} = ₦${Number(entry.total || 0).toLocaleString()}\n\n` +
+            `Reply YES to delete or CANCEL to keep it.`
+        };
+      }
+
       const review =
         await ledgerOrchestrator.executePlan(
           user,
           {
             ...intent,
-            confirmed: true
+            confirmed: true,
+            target_ref: targetRef
           }
         );
+
+      await deleteUserState(from);
 
       return {
         success: review?.success !== false,
