@@ -4,7 +4,7 @@ const { executeIntent } = require('./intentExecutor');
 const { reviewActionResult } = require('./actionReviewer');
 const { safeSendMessage } = require('../utils/messageHelpers');
 const logger = require('../utils/logger');
-const { deleteUserState } = require('../config/redis');
+const { deleteUserState, getUserState } = require('../config/redis');
 const { sendMainMenu } = require('../services/whatsappMenuService');
 const { handleIdentityCommand } = require('../services/identityEngine/commandRouter');
 const { handleMyBizRouter } = require('../services/identityEngine/myBizRouter');
@@ -19,6 +19,7 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
       await deleteUserState(from);
       await sendMainMenu(from);
       await markHomeMenu(from);
+      logger.info({ from, state: await getUserState(from) }, 'TAITAI_STATE_AFTER_MARK');
       return { success: true, source: 'taitai' };
     }
 

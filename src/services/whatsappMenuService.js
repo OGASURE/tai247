@@ -45,7 +45,7 @@ async function sendMyBizDemo(from) {
   return sendImageAsset(
     from,
     'menu.mybiz_demo',
-    '🎁 This is a sample. Complete your details and TAITAI will create your personalized business card.',
+    '🎁 Sample business card\n\nWhen you complete these steps, you get a business card like the above for free, and you can share it unlimitedly!\n\nReply with your business name to begin.\n\nExample: Oga Sure Auto Parts',
     'menu.main'
   );
 }

@@ -1,6 +1,7 @@
 const { getIdentity, saveIdentity, identitySummary } = require('./index');
 const { maybeSendWelcomeGift } = require('../onboardingGiftService');
-const { sendMyBizDemo } = require('../whatsappMenuService');
+const { sendMyBizDemo, sendMainMenu } = require('../whatsappMenuService');
+const { markHomeMenu } = require('../whatsappHomeRouter');
 const { sendBusinessCardPreview } = require('./businessCardPreviewService');
 const {
   startWizard,
@@ -9,214 +10,63 @@ const {
   pauseWizard,
   clearWizard
 } = require('../wizardEngine');
+const logger = require('../../utils/logger');
 
 const WIZARD = 'business_identity';
 
 const STEPS = [
-  {
-    key: 'businessName',
-    label: 'Business Name',
-    required: true,
-    ask:
-      '🏢 Business Identity Builder\n\n' +
-      'Step 1 of 8: Business Name\n\n' +
-      'Send your business name.\n\n' +
-      'Example: Oga Sure Auto Parts'
-  },
-  {
-    key: 'phone',
-    label: 'Phone',
-    required: true,
-    ask:
-      'Step 2 of 8: Business Phone\n\n' +
-      'Send your business phone number.\n\n' +
-      'Example: 08023862081'
-  },
-  {
-    key: 'address',
-    label: 'Address',
-    required: true,
-    ask:
-      'Step 3 of 8: Business Address\n\n' +
-      'Send your business address.\n\n' +
-      'Example: Lagos, Nigeria'
-  },
-  {
-    key: 'email',
-    label: 'Email',
-    required: false,
-    ask:
-      'Step 4 of 8: Business Email\n\n' +
-      'Send your business email.\n\n' +
-      'Example: sales@example.com\n\n' +
-      'Reply SKIP if none.'
-  },
-  {
-    key: 'website',
-    label: 'Website / Social Link',
-    required: false,
-    ask:
-      'Step 5 of 8: Website or Social Link\n\n' +
-      'Send your website, Instagram, Facebook, or WhatsApp catalogue link.\n\n' +
-      'Reply SKIP if none.'
-  },
-  {
-    key: 'data.business_type',
-    label: 'Business Type',
-    required: false,
-    ask:
-      'Step 6 of 8: Business Type\n\n' +
-      'What type of business is it?\n\n' +
-      'Examples: Auto parts, Fashion, Restaurant, School, Consultant.\n\n' +
-      'Reply SKIP if unsure.'
-  },
-  {
-    key: 'data.business_note',
-    label: 'Business Note',
-    required: false,
-    ask:
-      'Step 7 of 8: Business Note\n\n' +
-      'Tell customers what your business does in one short sentence.\n\n' +
-      'Example: We sell genuine auto parts and deliver nationwide.\n\n' +
-      'Reply SKIP if you want to add this later.'
-  },
-  {
-    key: 'logoUrl',
-    label: 'Logo',
-    required: false,
-    ask:
-      'Step 8 of 8: Logo\n\n' +
-      'Logo upload will be added next.\n\n' +
-      'For now, reply SKIP to finish your profile.'
-  }
+  { key: 'businessName', label: 'Business Name', required: true, example: 'Example: Oga Sure Auto Parts' },
+  { key: 'phone', label: 'Business Phone', required: true, example: 'Example: 08023862081' },
+  { key: 'address', label: 'Business Address', required: true, example: 'Example: Lagos, Nigeria' },
+  { key: 'email', label: 'Business Email', required: false, example: 'Example: sales@example.com' },
+  { key: 'website', label: 'Website / Social Link', required: false, example: 'Example: tai247.com, facebook.com/yourbusiness' },
+  { key: 'data.business_type', label: 'Business Type', required: false, example: 'Example: Auto parts, Fashion, Restaurant' },
+  { key: 'data.business_note', label: 'Business Note', required: false, example: 'Example: We sell genuine auto parts and deliver nationwide.' },
+  { key: 'logoUrl', label: 'Logo', required: false, example: 'Reply SKIP for now. Logo upload comes next.' }
 ];
 
-function progressBar(percent) {
-  const blocks = Math.round(percent / 10);
-  return '█'.repeat(blocks) + '░'.repeat(10 - blocks);
-}
-
-function profileScore(identity = {}) {
-  const data = identity.data || {};
-  const checks = [
-    ['Business Name', !!identity.businessName],
-    ['Phone', !!identity.phone],
-    ['Address', !!identity.address],
-    ['Email', !!identity.email],
-    ['Website/Social Link', !!identity.website],
-    ['Business Type', !!data.business_type],
-    ['Business Note', !!data.business_note],
-    ['Logo', !!identity.logoUrl]
-  ];
-
-  const done = checks.filter(([, ok]) => ok).length;
-  const percent = Math.round((done / checks.length) * 100);
-  return { checks, done, total: checks.length, percent };
-}
-
-function journeyMessage(identity = {}) {
-  const score = profileScore(identity);
-  const data = identity.data || {};
-  const requiredDone = !!(identity.businessName && identity.phone && identity.address);
-
-  const lines = score.checks.map(([name, ok]) => `${ok ? '✅' : '⬜'} ${name}`);
-
-  let unlock = '';
-
-  if (!requiredDone) {
-    unlock =
-      '\n\n🎁 Complete Business Name, Phone and Address to unlock:\n' +
-      '✓ Free Digital Business Card\n' +
-      '✓ TAI Welcome Pack\n' +
-      '✓ Branded Ledger Reports';
-  } else if (!identity.logoUrl) {
-    unlock =
-      '\n\n🎉 You unlocked:\n' +
-      '✓ Digital Business Card\n' +
-      '✓ Welcome Pack\n\n' +
-      'Next reward:\n' +
-      'Upload your logo to unlock:\n' +
-      '✓ Branded Receipts\n' +
-      '✓ Branded Reports\n' +
-      '✓ Professional Quotations';
-  } else {
-    unlock =
-      '\n\n🏆 Strong business identity.\n' +
-      'You are ready for branded receipts, invoices, reports and promotions.';
-  }
-
-  const missing = [];
-  if (!identity.businessName) missing.push('Business Name');
-  if (!identity.phone) missing.push('Phone');
-  if (!identity.address) missing.push('Address');
-  if (!identity.email) missing.push('Email');
-  if (!identity.website) missing.push('Website/Social Link');
-  if (!data.business_type) missing.push('Business Type');
-  if (!data.business_note) missing.push('Business Note');
-  if (!identity.logoUrl) missing.push('Logo');
-
-  return (
-    `🏢 Business Journey\n\n` +
-    `${progressBar(score.percent)} ${score.percent}% complete\n\n` +
-    lines.join('\n') +
-    unlock +
-    '\n\nReply:\n' +
-    'NEXT - continue setup\n' +
-    'LATER - continue another time\n' +
-    'G - show profile\n' +
-    'H - generate free card\n\n' +
-    'Send TAITAI for main menu.'
-  );
+function dataOf(identity = {}) {
+  return identity.data || identity.profileData || {};
 }
 
 function getValue(identity, key) {
-  if (key.startsWith('data.')) {
-    return identity?.data?.[key.replace('data.', '')] || null;
-  }
+  if (key.startsWith('data.')) return dataOf(identity)[key.replace('data.', '')] || null;
   return identity?.[key] || null;
 }
 
-function extractLinks(text = '') {
-  const raw = String(text || '').trim();
-  const parts = raw
-    .split(/[,;\n]+/)
-    .map(x => x.trim())
-    .filter(Boolean);
+function shortStepCaption(stepIndex) {
+  const step = STEPS[stepIndex];
+  if (!step) return '🎉 Business identity complete.';
 
-  return parts.length ? parts : (raw ? [raw] : []);
+  return `Step ${stepIndex + 1} of ${STEPS.length}
+
+${step.label}
+
+${step.example}
+
+Reply LATER to continue another time.`;
 }
 
-async function saveStep(user, step, value) {
-  const clean = String(value || '').trim();
-  const identity = await getIdentity(user.id);
-  const data = identity?.data || {};
+function nextLabelForStep(stepIndex) {
+  return STEPS[stepIndex]?.label || null;
+}
 
-  if (clean.toUpperCase() === 'SKIP') return identity;
-
-  if (step.key === 'website') {
-    const links = extractLinks(clean);
-    return saveIdentity(user.id, {
-      website: links[0] || clean,
-      data: {
-        ...data,
-        social_links: links
-      }
-    });
-  }
-
-  if (step.key.startsWith('data.')) {
-    const dataKey = step.key.replace('data.', '');
-    return saveIdentity(user.id, {
-      data: {
-        ...data,
-        [dataKey]: clean
-      }
-    });
-  }
-
-  return saveIdentity(user.id, {
-    [step.key]: clean
-  });
+function editCommandToStepIndex(upper = '') {
+  const map = {
+    'EDIT NAME': 0,
+    'EDIT BUSINESS NAME': 0,
+    'EDIT PHONE': 1,
+    'EDIT ADDRESS': 2,
+    'EDIT EMAIL': 3,
+    'EDIT WEBSITE': 4,
+    'EDIT LINK': 4,
+    'EDIT SOCIAL': 4,
+    'EDIT TYPE': 5,
+    'EDIT BUSINESS TYPE': 5,
+    'EDIT NOTE': 6,
+    'EDIT LOGO': 7
+  };
+  return Object.prototype.hasOwnProperty.call(map, upper) ? map[upper] : null;
 }
 
 async function firstMissingStepIndex(user) {
@@ -229,57 +79,138 @@ async function firstMissingStepIndex(user) {
   return STEPS.length;
 }
 
-async function askCurrentStep(from, wizard) {
-  const step = STEPS[wizard.stepIndex];
-  if (!step) return null;
+async function saveStep(user, step, value) {
+  const clean = String(value || '').trim();
+  const identity = await getIdentity(user.id);
+  const data = dataOf(identity);
 
-  return (
-    step.ask +
-    '\n\nYou can reply:\n' +
-    'SKIP - skip this step\n' +
-    'LATER - pause setup\n' +
-    'TAITAI - main menu'
-  );
+  if (clean.toUpperCase() === 'SKIP') return identity;
+
+  if (step.key === 'website') {
+    const links = clean.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+    return saveIdentity(user.id, {
+      website: links[0] || clean,
+      data: {
+        ...data,
+        social_links: links.length ? links : [clean]
+      }
+    });
+  }
+
+  if (step.key.startsWith('data.')) {
+    return saveIdentity(user.id, {
+      data: {
+        ...data,
+        [step.key.replace('data.', '')]: clean
+      }
+    });
+  }
+
+  return saveIdentity(user.id, { [step.key]: clean });
+}
+
+async function sendPreviewSafe(from, identity, caption, options = {}) {
+  try {
+    await sendBusinessCardPreview(from, identity, caption, options);
+    return true;
+  } catch (error) {
+    logger.error({ error: error.message, stack: error.stack }, 'MYBIZ_PREVIEW_FAILED');
+    return false;
+  }
+}
+
+async function setStep(from, stepIndex, extra = {}) {
+  await saveWizard(from, {
+    wizardName: WIZARD,
+    stepIndex,
+    ...extra
+  }, 86400);
 }
 
 async function startMyBizJourney(user, from) {
-  const identityAtStart = await getIdentity(user.id);
-  if (!identityAtStart.businessName && !identityAtStart.phone && !identityAtStart.address) {
-    await sendMyBizDemo(from).catch(() => null);
-  }
-
+  const identity = await getIdentity(user.id);
   const stepIndex = await firstMissingStepIndex(user);
 
   if (stepIndex >= STEPS.length) {
-    const identity = await getIdentity(user.id);
-    return journeyMessage(identity);
+    const sent = await sendPreviewSafe(
+      from,
+      identity,
+      '🏆 Your business card is ready.\n\nSend EDIT NAME, EDIT PHONE, EDIT EMAIL, EDIT ADDRESS, EDIT WEBSITE, EDIT TYPE, or EDIT NOTE anytime.',
+      { previewMode: false }
+    );
+    return sent ? null : '🏆 Your business card is ready.';
   }
 
-  await startWizard(from, WIZARD, { stepIndex }, 86400);
+  await setStep(from, stepIndex);
 
-  return await askCurrentStep(from, { stepIndex });
+  const isFreshStart =
+    stepIndex === 0 &&
+    !identity.businessName &&
+    !identity.phone &&
+    !identity.address;
+
+  if (isFreshStart && !dataOf(identity).mybiz_demo_sent) {
+    await sendMyBizDemo(from).catch(error =>
+      logger.error({ error: error.message }, 'MYBIZ_DEMO_FAILED')
+    );
+
+    await saveIdentity(user.id, {
+      data: {
+        ...dataOf(identity),
+        mybiz_demo_sent: true,
+        mybiz_demo_sent_at: new Date().toISOString()
+      }
+    });
+
+    return null;
+  }
+
+  const sent = await sendPreviewSafe(
+    from,
+    identity,
+    shortStepCaption(stepIndex),
+    { nextLabel: nextLabelForStep(stepIndex) }
+  );
+
+  return sent ? null : shortStepCaption(stepIndex);
 }
+async function completeOrMoveNext(user, from, nextIndex, changedKey = null) {
+  const identity = await getIdentity(user.id);
 
-async function finishOrContinue(user, from, nextIndex) {
   if (nextIndex >= STEPS.length) {
     await clearWizard(from);
 
-    const gift = await maybeSendWelcomeGift(user, from).catch(() => null);
-    const identity = await getIdentity(user.id);
-
-    return (
-      '🎉 Business Identity Builder complete.\n\n' +
-      journeyMessage(identity) +
-      (gift?.sent ? '\n\n🎁 Your free vCard and Welcome Pack have also been sent.' : '')
+    const previewSent = await sendPreviewSafe(
+      from,
+      identity,
+      '🎉 Business identity complete.\n\nYour final card is ready.',
+      { changedKey, nextLabel: null }
     );
+
+    await maybeSendWelcomeGift(user, from).catch(error =>
+      logger.error({ error: error.message }, 'MYBIZ_WELCOME_GIFT_FAILED')
+    );
+
+    return { handled: true, silent: true };
   }
 
-  await saveWizard(from, {
-    wizardName: WIZARD,
-    stepIndex: nextIndex
-  }, 86400);
+  await setStep(from, nextIndex);
 
-  return await askCurrentStep(from, { stepIndex: nextIndex });
+  const sent = await sendPreviewSafe(
+    from,
+    identity,
+    `🎉 Nice! Your card is growing.
+
+${shortStepCaption(nextIndex)}`,
+    {
+      changedKey,
+      nextLabel: nextLabelForStep(nextIndex)
+    }
+  );
+
+  return sent
+    ? { handled: true, silent: true }
+    : { handled: true, message: `🎉 Saved.\n\n${shortStepCaption(nextIndex)}` };
 }
 
 async function handleMyBizRouter({ user, from, message }) {
@@ -288,47 +219,50 @@ async function handleMyBizRouter({ user, from, message }) {
 
   if (upper === 'TAITAI') {
     await clearWizard(from);
-
-    const { sendMainMenu } = require('../whatsappMenuService');
-    const { markHomeMenu } = require('../whatsappHomeRouter');
-
     await sendMainMenu(from);
     await markHomeMenu(from);
-
     return { handled: true, silent: true };
   }
 
   if (/^(EXIT|CANCEL|STOP|DONE)$/i.test(text)) {
     await clearWizard(from);
-    return {
-      handled: true,
-      message: '✅ Business setup closed. Send TAITAI anytime for the main menu.'
-    };
+    return { handled: true, message: '✅ Business setup closed. Send TAITAI anytime for the main menu.' };
   }
 
   if (/^mybiz$/i.test(text)) {
     return { handled: true, message: await startMyBizJourney(user, from) };
   }
 
-  if (upper === 'G' || upper === 'SHOW PROFILE' || upper === 'PROFILE') {
+  const editStep = editCommandToStepIndex(upper);
+  if (editStep !== null) {
+    await setStep(from, editStep, { editing: true });
+
     const identity = await getIdentity(user.id);
-    await maybeSendWelcomeGift(user, from).catch(() => null);
-    return {
-      handled: true,
-      message: `🏢 Business Identity\n\n${identitySummary(identity)}\n\n${journeyMessage(identity)}`
-    };
+    await sendPreviewSafe(
+      from,
+      identity,
+      shortStepCaption(editStep),
+      { nextLabel: nextLabelForStep(editStep) }
+    );
+
+    return { handled: true, silent: true };
+  }
+
+  if (upper === 'G' || upper === 'SHOW PROFILE' || upper === 'PROFILE' || upper === 'SHOW CARD') {
+    const identity = await getIdentity(user.id);
+    await sendPreviewSafe(
+      from,
+      identity,
+      '🏢 Current business profile.\n\nEdit anytime: EDIT NAME, EDIT PHONE, EDIT EMAIL, EDIT ADDRESS, EDIT WEBSITE, EDIT TYPE, EDIT NOTE.'
+    );
+    return { handled: true, silent: true };
   }
 
   if (upper === 'H' || upper === 'GENERATE CARD' || upper === 'FREE CARD') {
-    const gift = await maybeSendWelcomeGift(user, from).catch(() => null);
-    const identity = await getIdentity(user.id);
-
-    return {
-      handled: true,
-      message: gift?.sent
-        ? '🎁 Your free vCard and Welcome Pack have been sent.'
-        : `Your profile is not complete yet.\n\n${journeyMessage(identity)}`
-    };
+    await maybeSendWelcomeGift(user, from).catch(error =>
+      logger.error({ error: error.message }, 'MYBIZ_GENERATE_CARD_FAILED')
+    );
+    return { handled: true, message: '🎁 Card/Welcome Pack request processed.' };
   }
 
   if (upper === 'LATER') {
@@ -336,7 +270,7 @@ async function handleMyBizRouter({ user, from, message }) {
     return {
       handled: true,
       message: paused
-        ? '✅ Business setup paused. Send MyBiz anytime to continue.'
+        ? '✅ Saved. Send MyBiz anytime to continue.'
         : 'No active setup to pause. Send MyBiz to start.'
     };
   }
@@ -345,13 +279,11 @@ async function handleMyBizRouter({ user, from, message }) {
   if (!wizard || wizard.wizardName !== WIZARD) return null;
 
   if (upper === 'NEXT') {
-    return {
-      handled: true,
-      message: await finishOrContinue(user, from, wizard.stepIndex)
-    };
+    return completeOrMoveNext(user, from, wizard.stepIndex, null);
   }
 
   const step = STEPS[wizard.stepIndex];
+
   if (!step) {
     await clearWizard(from);
     return { handled: true, message: await startMyBizJourney(user, from) };
@@ -361,60 +293,27 @@ async function handleMyBizRouter({ user, from, message }) {
     return {
       handled: true,
       message:
-        `You are currently on: ${step.label}.\n\n` +
-        `Please type the actual ${step.label.toLowerCase()}, or reply SKIP, LATER, SHOW PROFILE, or TAITAI.`
-    };
-  }
-
-  if (upper === 'SHOW PROFILE' || upper === 'PROFILE') {
-    const identity = await getIdentity(user.id);
-    return {
-      handled: true,
-      message: `🏢 Business Identity\n\n${identitySummary(identity)}\n\n${journeyMessage(identity)}`
-    };
-  }
-
-  if (upper === 'GENERATE CARD' || upper === 'FREE CARD') {
-    const gift = await maybeSendWelcomeGift(user, from).catch(() => null);
-    const identity = await getIdentity(user.id);
-
-    return {
-      handled: true,
-      message: gift?.sent
-        ? '🎁 Your free vCard and Welcome Pack have been sent.'
-        : `Your profile is not complete yet.\n\n${journeyMessage(identity)}`
+        `You are currently editing: ${step.label}.\n\n` +
+        `Please type the actual ${step.label.toLowerCase()}, or send EDIT PHONE, EDIT EMAIL, LATER, or TAITAI.`
     };
   }
 
   if (upper === 'SKIP' && step.required) {
     return {
       handled: true,
-      message: `${step.label} is needed to unlock your free business card.\n\n${step.ask}`
+      message: `${step.label} is needed to unlock your free business card.\n\n${shortStepCaption(wizard.stepIndex)}`
     };
   }
 
   if (upper !== 'SKIP') {
     await saveStep(user, step, text);
-
-    const identityAfterSave = await getIdentity(user.id);
-    await sendBusinessCardPreview(
-      from,
-      identityAfterSave,
-      `✨ Saved ${step.label}. Your business card is taking shape.`
-    ).catch(() => null);
   }
 
-  return {
-    handled: true,
-    message:
-      (upper === 'SKIP' ? `⏭️ Skipped ${step.label}.\n\n` : `✅ Saved ${step.label}.\n\n`) +
-      await finishOrContinue(user, from, wizard.stepIndex + 1)
-  };
+  const nextIndex = wizard.stepIndex + 1;
+  return completeOrMoveNext(user, from, nextIndex, upper === 'SKIP' ? null : step.key);
 }
 
 module.exports = {
   handleMyBizRouter,
-  startMyBizJourney,
-  profileScore,
-  journeyMessage
+  startMyBizJourney
 };
