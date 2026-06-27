@@ -5,18 +5,49 @@ const { reviewActionResult } = require('./actionReviewer');
 const { safeSendMessage } = require('../utils/messageHelpers');
 const logger = require('../utils/logger');
 const { deleteUserState } = require('../config/redis');
-
-
-function looksLikeNewTransaction(text = '') {
-  const t = String(text || '').toLowerCase();
-  const hasAction = /\b(sold|sell|sale|bought|buy|expense|paid|don sell|bin sell|na now|i sold|i bought)\b/i.test(t);
-  const numbers = t.match(/\d[\d,]*(?:\.\d+)?/g) || [];
-  return hasAction && numbers.length >= 2;
-}
+const { sendMainMenu } = require('../services/whatsappMenuService');
+const { handleIdentityCommand } = require('../services/identityEngine/commandRouter');
+const { handleMyBizRouter } = require('../services/identityEngine/myBizRouter');
+const { markHomeMenu, handleHomeMenuChoice } = require('../services/whatsappHomeRouter');
 
 async function routeConversationTurn({ from, user, message, messageId, intent }) {
   try {
+    const text = String(message || '').trim();
+
+    // Absolute branded home trigger. This must beat ledger, CV, receipts, LLM, and pending states.
+    if (/^taitai$/i.test(text)) {
+      await deleteUserState(from);
+      await sendMainMenu(from);
+      await markHomeMenu(from);
+      return { success: true, source: 'taitai' };
+    }
+
+    // Main menu choices must beat ledger/LLM after TAITAI.
+    const homeChoice = await handleHomeMenuChoice({ user, from, message });
+    if (homeChoice?.handled) {
+      if (homeChoice.message) {
+        await safeSendMessage(from, homeChoice.message, 'home_menu_choice');
+      }
+      return { success: true, homeChoice };
+    }
+
+    // MyBiz journey must beat ledger/LLM.
+    const myBiz = await handleMyBizRouter({ user, from, message });
+    if (myBiz?.handled) {
+      if (myBiz.message) {
+        await safeSendMessage(from, myBiz.message, 'mybiz_router');
+      }
+      return { success: true, myBiz };
+    }
+
     const context = await loadConversationContext(from, user, message);
+
+    // Hard business identity commands must beat ledger/LLM.
+    const identityCommand = await handleIdentityCommand({ user, message, from });
+    if (identityCommand?.handled) {
+      await safeSendMessage(from, identityCommand.message, 'identity_command');
+      return { success: true, identityCommand };
+    }
 
     const resolvedIntent =
       intent ||
@@ -35,7 +66,9 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
         intent: resolvedIntent,
         executionResult: {
           success: false,
-          message: '📋 TAI247 Commands\n\n🎯 CV Builder\n* "cv" - Build your CV\n* "pay REFERENCE" - Pay for CV\n\n📒 Ledger\n* "sales" - Record sale\n* "expense" - Record expense\n* "report" - View summary\n\n📝 Other\n* "cover letter" - Coming soon\n* "receipt" - Coming soon\n* "agent" - Talk to support\n\n⚙️ Technical maintenance mode. AI services will be back shortly.'
+          message:
+            'I did not understand that yet.\n\n' +
+            'Send TAITAI to return to the main menu.'
         }
       };
     }
@@ -44,7 +77,11 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
     const review = await reviewActionResult(resolvedIntent, executionResult, context);
 
     if (!review.approved) {
-      await safeSendMessage(from, review.response || '❌ Action not approved.', 'conversation_review_rejected');
+      await safeSendMessage(
+        from,
+        review.response || 'I could not complete that.\n\nSend TAITAI to return to the main menu.',
+        'conversation_review_rejected'
+      );
       return { success: false, intent: resolvedIntent, executionResult, review };
     }
 
@@ -55,7 +92,7 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
     return { success: true, intent: resolvedIntent, executionResult, review };
   } catch (error) {
     logger.error({ error: error.message, from: from?.slice?.(-6), stack: error.stack }, 'Conversation router failed');
-    await safeSendMessage(from, '❌ Something went wrong. Please try again.', 'conversation_router_failed');
+    await safeSendMessage(from, '❌ Something went wrong. Send TAITAI to return to the main menu.', 'conversation_router_failed');
     return { success: false, error: error.message };
   }
 }
