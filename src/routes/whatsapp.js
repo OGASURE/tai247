@@ -29,6 +29,7 @@ const {
   classifyIntent
 } = require('../services/groqClient');
 
+const { handleIncomingImage } = require('../services/mediaRouter/imageRouter');
 const { handleCVIntent, handleCVIntake } = require('../handlers/cvHandler');
 const { handlePayment } = require('../handlers/paymentHandler');
 const { handleTemplateChoice } = require('../handlers/cvTemplateHandler');
@@ -298,6 +299,17 @@ async function processSingleMessage(message) {
       return;
     }
   } else if (message.image) {
+    const imageRoute = await handleIncomingImage({
+      user,
+      from,
+      message,
+      safeSendMessage
+    });
+
+    if (imageRoute?.handled) {
+      return;
+    }
+
     await safeSendMessage(from, '🖼️ Processing image...', 'image_processing');
     processedInput = await extractImageText(message.image.id);
     await recordAICost(user.id, 'vision', 'gemini_flash', 0, processedInput.length, 0.002, Date.now() - startTime);

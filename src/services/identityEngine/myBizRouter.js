@@ -11,12 +11,15 @@ const {
   clearWizard
 } = require('../wizardEngine');
 const logger = require('../../utils/logger');
+const { createReference, initializePaystackTransaction } = require('../paystackClient');
+const { showBusinessHub, shareBusinessCard, downloadQr } = require('../businessIdentity/businessHub');
 
 const WIZARD = 'business_identity';
 
 const STEPS = [
   { key: 'businessName', label: 'Business Name', required: true, example: 'Example: Oga Sure Auto Parts' },
   { key: 'phone', label: 'Business Phone', required: true, example: 'Example: 08023862081' },
+  { key: 'data.whatsapp', label: 'Business WhatsApp', required: false, example: 'Example: 08023862081. This makes your QR open your WhatsApp chat.' },
   { key: 'address', label: 'Business Address', required: true, example: 'Example: Lagos, Nigeria' },
   { key: 'email', label: 'Business Email', required: false, example: 'Example: sales@example.com' },
   { key: 'website', label: 'Website / Social Link', required: false, example: 'Example: tai247.com, facebook.com/yourbusiness' },
@@ -56,15 +59,17 @@ function editCommandToStepIndex(upper = '') {
     'EDIT NAME': 0,
     'EDIT BUSINESS NAME': 0,
     'EDIT PHONE': 1,
-    'EDIT ADDRESS': 2,
-    'EDIT EMAIL': 3,
-    'EDIT WEBSITE': 4,
-    'EDIT LINK': 4,
-    'EDIT SOCIAL': 4,
-    'EDIT TYPE': 5,
-    'EDIT BUSINESS TYPE': 5,
-    'EDIT NOTE': 6,
-    'EDIT LOGO': 7
+    'EDIT ADDRESS': 3,
+    'EDIT EMAIL': 4,
+    'EDIT WEBSITE': 5,
+    'EDIT LINK': 5,
+    'EDIT SOCIAL': 5,
+    'EDIT TYPE': 6,
+    'EDIT BUSINESS TYPE': 6,
+    'EDIT NOTE': 7,
+    'EDIT WHATSAPP': 2,
+    'EDIT BUSINESS WHATSAPP': 2,
+    'EDIT LOGO': 8
   };
   return Object.prototype.hasOwnProperty.call(map, upper) ? map[upper] : null;
 }
@@ -217,6 +222,124 @@ async function handleMyBizRouter({ user, from, message }) {
   const text = String(message || '').trim();
   const upper = text.toUpperCase();
 
+  const colorMatch = text.match(/^(?:SET\s+COLOR|SET\s+COLOUR|COLOR|COLOUR|BRAND\s+COLOR|BRAND\s+COLOUR)\s+(.+)$/i);
+  if (colorMatch) {
+    const raw = colorMatch[1].trim().toLowerCase();
+
+    const palette = {
+      teal: '#14b8a6',
+      blue: '#3b82f6',
+      gold: '#facc15',
+      green: '#22c55e',
+      purple: '#a855f7',
+      pink: '#ec4899',
+      red: '#ef4444',
+      orange: '#f97316',
+      cyan: '#06b6d4',
+      black: '#111827'
+    };
+
+    const chosen = /^#[0-9a-f]{6}$/i.test(raw)
+      ? raw
+      : palette[raw];
+
+    if (!chosen) {
+      return {
+        handled: true,
+        message:
+          'Unsupported color.\n\nTry:\nSET COLOR teal\nSET COLOR blue\nSET COLOR gold\nSET COLOR purple\nor SET COLOR #14b8a6'
+      };
+    }
+
+    const identity = await getIdentity(user.id);
+
+    await saveIdentity(user.id, {
+      brandColor: chosen,
+      data: {
+        ...(identity?.data || {}),
+        brand_color: chosen,
+        brand_color_updated_at: new Date().toISOString()
+      }
+    });
+
+    const updated = await getIdentity(user.id);
+
+    await sendPreviewSafe(
+      from,
+      updated,
+      `✅ Brand colour updated to ${chosen}.`,
+      { previewMode: false }
+    );
+
+    return { handled: true, silent: true };
+  }
+
+
+  if (/^(REMOVE BRANDING|REMOVE TAI BRANDING|CLEAN CARD|PAY CARD)$/i.test(text)) {
+    const identity = await getIdentity(user.id);
+
+    if (identity?.data?.branding_removed) {
+      await sendPreviewSafe(
+        from,
+        identity,
+        '✅ TAI branding is already removed from your card.',
+        { previewMode: false }
+      );
+      return { handled: true, silent: true };
+    }
+
+    const amount = Number(process.env.PRICE_BUSINESS_CARD_CLEAN || 500);
+    const reference = createReference('bizcard');
+
+    const payment = await initializePaystackTransaction({
+      email: user.email || identity.email || null,
+      amount,
+      reference,
+      metadata: {
+        service: 'business_card_branding_removal',
+        user_id: user.id,
+        phone: from,
+        amount,
+        source: 'whatsapp'
+      }
+    });
+
+    return {
+      handled: true,
+      message:
+        `💳 Remove TAI branding from your business card: ₦${amount.toLocaleString()}\n\n` +
+        `Pay here:\n${payment.authorization_url}\n\n` +
+        `After payment, TAI will send your clean card automatically.`
+    };
+  }
+
+
+  const whatsappMatch = text.match(/^(?:SET\s+WHATSAPP|WHATSAPP|MY\s+WHATSAPP\s+IS)\s+(.+)$/i);
+  if (whatsappMatch) {
+    const rawWhatsapp = whatsappMatch[1].trim();
+    const identity = await getIdentity(user.id);
+
+    await saveIdentity(user.id, {
+      data: {
+        ...(identity?.data || {}),
+        whatsapp: rawWhatsapp,
+        whatsapp_added_at: new Date().toISOString()
+      }
+    });
+
+    const updated = await getIdentity(user.id);
+
+    await sendPreviewSafe(
+      from,
+      updated,
+      '✅ WhatsApp number added.\n\nYour QR code now opens your WhatsApp chat.',
+      { previewMode: false, nextLabel: 'WhatsApp QR' }
+    );
+
+    return { handled: true, silent: true };
+  }
+
+
   if (upper === 'TAITAI') {
     await clearWizard(from);
     await sendMainMenu(from);
@@ -232,6 +355,34 @@ async function handleMyBizRouter({ user, from, message }) {
   if (/^mybiz$/i.test(text)) {
     return { handled: true, message: await startMyBizJourney(user, from) };
   }
+  if (/^(MY BUSINESS|BUSINESS HUB|HUB)$/i.test(text)) {
+    return showBusinessHub({ user, from });
+  }
+
+  if (/^(SHARE CARD|SHARE|CARD)$/i.test(text) || upper === '1') {
+    return shareBusinessCard({ user, from });
+  }
+
+  if (/^(DOWNLOAD QR|QR|GET QR)$/i.test(text) || upper === '2') {
+    return downloadQr({ user, from });
+  }
+
+  if (upper === '6' || /^UPLOAD LOGO$/i.test(text)) {
+    await setStep(from, 8, { editing: true });
+    const identity = await getIdentity(user.id);
+    await sendPreviewSafe(
+      from,
+      identity,
+      '🖼️ Upload your business logo now.\n\nPNG or clear JPG works best. Your card will regenerate automatically after upload.',
+      { previewMode: false, nextLabel: 'Upload Logo' }
+    );
+    return { handled: true, silent: true };
+  }
+
+  if (upper === '7' || /^EDIT PROFILE$/i.test(text)) {
+    return { handled: true, message: await startMyBizJourney(user, from) };
+  }
+
 
   const editStep = editCommandToStepIndex(upper);
   if (editStep !== null) {
