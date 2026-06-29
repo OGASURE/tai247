@@ -9,18 +9,20 @@ const { sendMainMenu } = require('../services/whatsappMenuService');
 const { handleIdentityCommand } = require('../services/identityEngine/commandRouter');
 const { handleMyBizRouter } = require('../services/identityEngine/myBizRouter');
 const { markHomeMenu, handleHomeMenuChoice } = require('../services/whatsappHomeRouter');
+const { isMainMenuTrigger } = require('../services/mainMenuTrigger');
+const { isLedgerIntent, looksLikeBusinessRecordMessage, unknownFallbackMessage } = require('../services/businessRecordGuard');
 
 async function routeConversationTurn({ from, user, message, messageId, intent }) {
   try {
     const text = String(message || '').trim();
 
     // Absolute branded home trigger. This must beat ledger, CV, receipts, LLM, and pending states.
-    if (/^taitai$/i.test(text)) {
+    if (isMainMenuTrigger(text)) {
       await deleteUserState(from);
       await sendMainMenu(from);
       await markHomeMenu(from);
       logger.info({ from, state: await getUserState(from) }, 'TAITAI_STATE_AFTER_MARK');
-      return { success: true, source: 'taitai' };
+      return { success: true, source: 'main_menu_trigger' };
     }
 
     // Main menu choices must beat ledger/LLM after TAITAI.
@@ -58,6 +60,15 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
       return {
         success: false,
         error: 'Intent resolution failed'
+      };
+    }
+
+    if (isLedgerIntent(resolvedIntent) && !looksLikeBusinessRecordMessage(message)) {
+      await safeSendMessage(from, unknownFallbackMessage(), 'unknown_request_fallback');
+      return {
+        success: true,
+        source: 'business_record_guard',
+        guardedIntent: resolvedIntent
       };
     }
 

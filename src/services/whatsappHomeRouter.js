@@ -40,7 +40,9 @@ async function handleHomeMenuChoice({ user, from, message }) {
   if (choice === 'G') return { handled: true, message: '🎧 Help / Support\n\nTell me what you need help with.\n\nSend TAITAI for main menu.' };
   if (choice === 'H') return { handled: true, message: '🔎 Search\n\nSearch is coming next.\n\nSend TAITAI for main menu.' };
 
-  return { handled: true, message: 'Reply with A-H, or send TAITAI for main menu.' };
+  // Unknown/non-menu commands should pass through to product routers.
+  // This prevents commands like SHOW CARD, QR, CV, receipt, etc. from being swallowed.
+  return { handled: false };
 }
 
 module.exports = {

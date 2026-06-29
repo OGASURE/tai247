@@ -1,304 +1,214 @@
 const sharp = require('sharp');
-const QRCode = require('qrcode');
 const axios = require('axios');
+const { createQrDataUrl } = require('../qrEngine/qrGenerator');
 const { saveArtifact } = require('../artifactService');
 
 function escapeXml(v = '') {
-  return String(v || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-
-function dataOf(identity = {}) {
-  return identity.data || identity.profileData || {};
-}
-
+function dataOf(identity = {}) { return identity.data || identity.profileData || {}; }
+function cleanHex(v, fb = '#14b8a6') { return /^#[0-9a-f]{6}$/i.test(String(v || '').trim()) ? String(v).trim() : fb; }
 function initials(name = '') {
-  const clean = String(name || '').trim();
-  if (!clean) return 'TAI';
-  return clean
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(w => w[0]?.toUpperCase())
-    .filter(Boolean)
-    .join('');
+  return String(name || 'TAI').trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || 'TAI';
 }
-
-function cleanHex(value, fallback = '#14b8a6') {
-  const raw = String(value || '').trim();
-  return /^#[0-9a-f]{6}$/i.test(raw) ? raw : fallback;
-}
-
-function theme(identity = {}) {
-  const data = dataOf(identity);
-  return {
-    accent: cleanHex(data.brand_color || identity.brandColor || '#14b8a6'),
-    gold: '#facc15',
-    bg: '#020617',
-    panel: '#031f1b'
-  };
-}
-
 function normalizeWhatsAppNumber(value = '') {
-  let raw = String(value || '').trim();
+  let raw = String(value || '').trim().replace(/\s+/g, '');
   if (!raw) return null;
-
-  raw = raw.replace(/\s+/g, '');
-
   if (raw.startsWith('+')) return raw.replace(/\D/g, '');
   if (raw.startsWith('00')) return raw.slice(2).replace(/\D/g, '');
-
   let n = raw.replace(/\D/g, '');
   if (n.startsWith('0')) n = '234' + n.slice(1);
   return n || null;
 }
-
+function whatsappNumber(identity = {}) {
+  const d = dataOf(identity);
+  return d.whatsapp || d.business_whatsapp || identity.phone || null;
+}
 function formatIntlNumber(value = '') {
   const n = normalizeWhatsAppNumber(value);
   if (!n) return null;
-
-  if (n.startsWith('234') && n.length === 13) {
-    return `+234 ${n.slice(3, 6)} ${n.slice(6, 9)} ${n.slice(9)}`;
-  }
-
+  if (n.startsWith('234') && n.length === 13) return `+234 ${n.slice(3, 6)} ${n.slice(6, 9)} ${n.slice(9)}`;
   return `+${n}`;
 }
-
-function whatsappNumber(identity = {}) {
-  const data = dataOf(identity);
-  return data.whatsapp || data.business_whatsapp || identity.phone || null;
-}
-
 function vcardPayload(identity = {}) {
   const name = String(identity.businessName || 'TAI Business Card').slice(0, 60);
-
-  return [
-    'BEGIN:VCARD',
-    'VERSION:3.0',
-    `FN:${name}`,
-    `ORG:${name}`,
-    identity.phone ? `TEL:${identity.phone}` : '',
-    identity.email ? `EMAIL:${identity.email}` : '',
-    identity.website ? `URL:${identity.website}` : '',
-    'END:VCARD'
-  ].filter(Boolean).join('\n');
+  return ['BEGIN:VCARD','VERSION:3.0',`FN:${name}`,`ORG:${name}`,identity.phone ? `TEL:${identity.phone}` : '',identity.email ? `EMAIL:${identity.email}` : '',identity.website ? `URL:${identity.website}` : '','END:VCARD'].filter(Boolean).join('\n');
 }
-
 function businessWhatsappLink(identity = {}) {
   const n = normalizeWhatsAppNumber(whatsappNumber(identity));
   if (!n) return vcardPayload(identity);
-
-  const msg = encodeURIComponent(
-    `Hello ${identity.businessName || 'there'}, I found your digital business profile powered by TAI247.com.`
-  );
-
+  const msg = encodeURIComponent(`Hello ${identity.businessName || 'there'}, I found your digital business profile.`);
   return `https://wa.me/${n}?text=${msg}`;
 }
-
 function completion(identity = {}) {
-  const data = dataOf(identity);
-
-  const checks = [
-    identity.businessName,
-    identity.phone,
-    data.whatsapp,
-    identity.address,
-    identity.email,
-    identity.website,
-    data.business_type,
-    data.business_note,
-    identity.logoUrl
-  ];
-
+  const d = dataOf(identity);
+  const checks = [identity.businessName, identity.phone, d.whatsapp, identity.address, identity.email, identity.website, d.business_type, d.business_note, identity.logoUrl];
   const done = checks.filter(Boolean).length;
-
-  return {
-    done,
-    total: checks.length,
-    percent: Math.round((done / checks.length) * 100)
-  };
+  return { done, total: checks.length, percent: Math.round((done / checks.length) * 100) };
 }
-
-function text(v, fallback = '') {
-  return String(v || fallback || '').trim();
-}
-
 async function imageUrlToDataUri(url) {
   if (!url) return null;
-
   try {
-    const res = await axios.get(url, {
-      responseType: 'arraybuffer',
-      timeout: 7000,
-      maxContentLength: 6 * 1024 * 1024
-    });
-
+    const res = await axios.get(url, { responseType: 'arraybuffer', timeout: 7000, maxContentLength: 6 * 1024 * 1024 });
     const png = await sharp(Buffer.from(res.data))
       .rotate()
       .flatten({ background: '#ffffff' })
       .trim({ background: '#ffffff', threshold: 26 })
-      .resize(230, 230, {
-        fit: 'contain',
-        background: { r: 255, g: 255, b: 255, alpha: 1 }
-      })
+      .resize(250, 250, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
       .png()
       .toBuffer();
-
     return `data:image/png;base64,${png.toString('base64')}`;
-  } catch (_) {
-    return null;
-  }
+  } catch (_) { return null; }
 }
-
 function rowSvg({ y, icon, label, value, accent }) {
   if (!value) return '';
-
   return `
-    <text x="145" y="${y}" font-family="Arial" font-size="27" font-weight="900" fill="${accent}">${escapeXml(icon)}</text>
-    <text x="205" y="${y}" font-family="Arial" font-size="18" font-weight="900" fill="#dbeafe">${escapeXml(label.toUpperCase())}</text>
-    <line x1="365" y1="${y - 26}" x2="365" y2="${y + 9}" stroke="${accent}" stroke-width="2" opacity="0.85"/>
-    <text x="410" y="${y}" font-family="Arial" font-size="24" font-weight="800" fill="#ffffff">${escapeXml(value).slice(0, 43)}</text>
-    <line x1="205" y1="${y + 22}" x2="840" y2="${y + 22}" stroke="${accent}" stroke-width="1" opacity="0.26"/>
+    <rect x="72" y="${y - 31}" width="48" height="48" rx="10" fill="#031f1b" stroke="${accent}" stroke-width="1.3"/>
+    <text x="96" y="${y}" text-anchor="middle" font-family="Arial" font-size="24" font-weight="900" fill="${accent}">${escapeXml(icon)}</text>
+    <text x="150" y="${y}" font-family="Arial" font-size="20" font-weight="800" fill="#d1d5db">${escapeXml(label.toUpperCase())}</text>
+    <line x1="345" y1="${y - 32}" x2="345" y2="${y + 14}" stroke="${accent}" stroke-width="2"/>
+    <text x="390" y="${y}" font-family="Arial" font-size="27" font-weight="700" fill="#ffffff">${escapeXml(value).slice(0, 45)}</text>
+    <line x1="150" y1="${y + 25}" x2="950" y2="${y + 25}" stroke="${accent}" stroke-width="1" opacity="0.20"/>
   `;
 }
-
 async function generateBusinessVCardPNG(identity = {}, options = {}) {
-  const data = dataOf(identity);
-  const t = theme(identity);
-  const brandRemoved = !!data.branding_removed;
+  const d = dataOf(identity);
+  const accent = cleanHex(d.brand_color || identity.brandColor || '#14b8a6');
+  const gold = '#facc15';
+  const brandRemoved = !!d.branding_removed;
 
-  const width = 1400;
-  const height = 820;
+  const width = 1600;
+  const height = brandRemoved ? 760 : 1000;
 
-  const name = text(identity.businessName, 'Your Business Name');
-  const businessType = text(data.business_type, 'Business profile');
-  const phone = text(identity.phone);
-  const whatsapp = formatIntlNumber(whatsappNumber(identity));
-  const email = text(identity.email);
-  const address = text(identity.address);
-  const website = text(identity.website);
-  const note = text(data.business_note);
+  const name = String(identity.businessName || 'Your Business Name').trim();
+  const businessType = String(d.business_type || 'Business profile').trim();
+  const ownerName = String(d.owner_name || d.contact_person || d.manager_name || '').trim();
+  const ownerTitle = String(d.owner_title || d.position || d.role || '').trim();
+
+  const phone = identity.phone || null;
+  const email = identity.email || null;
+  const address = identity.address || null;
+  const website = identity.website || null;
+  const note = d.business_note || null;
 
   const logoDataUrl = await imageUrlToDataUri(identity.logoUrl);
-
-  const qrDataUrl = await QRCode.toDataURL(businessWhatsappLink(identity), {
+  const qrDataUrl = await createQrDataUrl(businessWhatsappLink(identity), {
     margin: 1,
-    width: 240,
-    errorCorrectionLevel: 'M',
-    color: { dark: '#0f172a', light: '#ffffff' }
+    width: 260,
+    errorCorrectionLevel: 'H',
+    dark: '#0f172a',
+    light: '#ffffff'
   });
 
-  const promoBlock = brandRemoved ? '' : `
-    <rect x="1035" y="420" width="310" height="250" rx="24" fill="#031f1b" stroke="${t.accent}" stroke-width="2"/>
-    <circle cx="1080" cy="480" r="32" fill="none" stroke="${t.gold}" stroke-width="3"/>
-    <text x="1080" y="494" text-anchor="middle" font-family="Arial" font-size="34" fill="${t.gold}">🎁</text>
-
-    <text x="1132" y="462" font-family="Arial" font-size="25" font-weight="900" fill="${t.gold}">POWERED BY TAI</text>
-    <text x="1132" y="495" font-family="Arial" font-size="18" fill="#ffffff">Create professional</text>
-    <text x="1132" y="525" font-family="Arial" font-size="17" fill="#d1fae5">✓ Receipts</text>
-    <text x="1132" y="552" font-family="Arial" font-size="17" fill="#d1fae5">✓ Invoices</text>
-    <text x="1132" y="579" font-family="Arial" font-size="17" fill="#d1fae5">✓ Quotations</text>
-    <text x="1132" y="606" font-family="Arial" font-size="17" fill="#d1fae5">✓ QR Codes &amp; More</text>
-
-    <line x1="1075" y1="625" x2="1310" y2="625" stroke="${t.accent}" stroke-width="1" opacity="0.45"/>
-    <text x="1195" y="653" text-anchor="middle" font-family="Arial" font-size="18" font-weight="900" fill="#ffffff">REMOVE THIS BRANDING</text>
-    <rect x="1105" y="665" width="180" height="38" rx="19" fill="${t.gold}"/>
-    <text x="1195" y="692" text-anchor="middle" font-family="Arial" font-size="22" font-weight="900" fill="#111827">FROM ₦500</text>
-  `;
-
   const footer = brandRemoved ? '' : `
-    <rect x="0" y="700" width="${width}" height="120" fill="#020617" opacity="0.88"/>
-    <line x1="0" y1="700" x2="${width}" y2="700" stroke="${t.accent}" stroke-width="2"/>
+    <line x1="0" y1="760" x2="${width}" y2="760" stroke="#ffffff" stroke-width="1" opacity="0.55"/>
+    <rect x="0" y="760" width="${width}" height="150" fill="#020617" opacity="0.88"/>
 
-    <circle cx="95" cy="760" r="38" fill="none" stroke="${t.accent}" stroke-width="4"/>
-    <text x="95" y="774" text-anchor="middle" font-family="Arial" font-size="32" font-weight="900" fill="${t.accent}">TAI</text>
+    <text x="70" y="845" font-family="Arial" font-size="58" font-weight="900" font-style="italic" fill="#ffffff">TAI</text>
+    <path d="M58 865 C140 910, 235 865, 255 805" fill="none" stroke="${accent}" stroke-width="5"/>
+    <circle cx="230" cy="790" r="8" fill="${accent}"/>
+    <path d="M245 770 L255 800 L285 790 L260 810 L273 840 L245 820 L220 840 L232 810 L207 790 L237 800 Z" fill="${accent}"/>
 
-    <text x="155" y="747" font-family="Arial" font-size="24" font-weight="900" fill="${t.accent}">Powered by TAI</text>
-    <text x="155" y="782" font-family="Arial" font-size="18" fill="#ffffff">Your Business Assistant on WhatsApp</text>
+    <text x="285" y="815" font-family="Arial" font-size="24" font-weight="900" fill="${accent}">AI BUSINESS ASSISTANT</text>
+    <text x="285" y="850" font-family="Arial" font-size="19" fill="#ffffff">Everything your business needs,</text>
+    <text x="285" y="878" font-family="Arial" font-size="19" fill="#ffffff">right on WhatsApp.</text>
 
-    <line x1="555" y1="725" x2="555" y2="790" stroke="${t.accent}" stroke-width="1.5"/>
-    <text x="600" y="747" font-family="Arial" font-size="20" fill="#ffffff">Send TAITAI to WhatsApp</text>
-    <text x="600" y="785" font-family="Arial" font-size="28" font-weight="900" fill="#ffffff">+234 912 693 9402</text>
+    <line x1="585" y1="785" x2="585" y2="890" stroke="#ffffff" opacity="0.45"/>
+    <line x1="725" y1="785" x2="725" y2="890" stroke="#ffffff" opacity="0.45"/>
+    <line x1="870" y1="785" x2="870" y2="890" stroke="#ffffff" opacity="0.45"/>
+    <line x1="1020" y1="785" x2="1020" y2="890" stroke="#ffffff" opacity="0.45"/>
+    <line x1="1190" y1="785" x2="1190" y2="890" stroke="#ffffff" opacity="0.45"/>
+    <line x1="1345" y1="785" x2="1345" y2="890" stroke="#ffffff" opacity="0.45"/>
 
-    <line x1="965" y1="725" x2="965" y2="790" stroke="${t.accent}" stroke-width="1.5"/>
-    <text x="1010" y="746" font-family="Arial" font-size="18" fill="#ffffff">FOR INVOICE, LEDGER, RECEIPT</text>
-    <text x="1010" y="777" font-family="Arial" font-size="18" fill="#ffffff">AND CARD — ALL ON YOUR <tspan fill="${t.accent}" font-weight="900">WHATSAPP</tspan></text>
+    <text x="655" y="820" text-anchor="middle" font-family="Arial" font-size="32" fill="${accent}">▤</text>
+    <text x="655" y="875" text-anchor="middle" font-family="Arial" font-size="16" fill="#ffffff">RECEIPTS</text>
+
+    <text x="800" y="820" text-anchor="middle" font-family="Arial" font-size="32" fill="${accent}">▧</text>
+    <text x="800" y="875" text-anchor="middle" font-family="Arial" font-size="16" fill="#ffffff">INVOICES</text>
+
+    <text x="945" y="820" text-anchor="middle" font-family="Arial" font-size="32" fill="${accent}">▧</text>
+    <text x="945" y="875" text-anchor="middle" font-family="Arial" font-size="16" fill="#ffffff">QUOTATIONS</text>
+
+    <text x="1110" y="820" text-anchor="middle" font-family="Arial" font-size="32" fill="${accent}">▥</text>
+    <text x="1110" y="865" text-anchor="middle" font-family="Arial" font-size="15" fill="#ffffff">BUSINESS</text>
+    <text x="1110" y="888" text-anchor="middle" font-family="Arial" font-size="15" fill="#ffffff">RECORDS</text>
+
+    <text x="1270" y="820" text-anchor="middle" font-family="Arial" font-size="32" fill="${accent}">▣</text>
+    <text x="1270" y="875" text-anchor="middle" font-family="Arial" font-size="16" fill="#ffffff">BUSINESS CARDS</text>
+
+    <text x="1418" y="820" text-anchor="middle" font-family="Arial" font-size="32" fill="${accent}">▦</text>
+    <text x="1418" y="875" text-anchor="middle" font-family="Arial" font-size="16" fill="#ffffff">QR CODES</text>
+
+    <line x1="0" y1="910" x2="${width}" y2="910" stroke="#ffffff" stroke-width="1" opacity="0.45"/>
+    <rect x="0" y="910" width="${width}" height="90" fill="#010914" opacity="0.95"/>
+
+    <text x="70" y="965" font-family="Arial" font-size="25" fill="${accent}">◎</text>
+    <text x="115" y="965" font-family="Arial" font-size="24" fill="#ffffff">tai247.com</text>
+
+    <text x="430" y="965" font-family="Arial" font-size="28" fill="${accent}">☘</text>
+    <text x="480" y="965" font-family="Arial" font-size="22" fill="#ffffff">Send TAITAI to WhatsApp</text>
+    <text x="780" y="965" font-family="Arial" font-size="30" font-weight="900" fill="${accent}">+234 912 693 9402</text>
+
+    <rect x="1155" y="925" width="335" height="58" rx="14" fill="#031f1b" stroke="${gold}" stroke-width="1.6"/>
+    <text x="1205" y="947" font-family="Arial" font-size="15" font-weight="900" fill="${gold}">REMOVE TAI BRANDING</text>
+    <text x="1205" y="970" font-family="Arial" font-size="15" fill="#ffffff">Reply REMOVE BRANDING from ₦500</text>
+    <text x="1515" y="958" font-family="Arial" font-size="34" fill="#ffffff">✂</text>
   `;
-
-  const noteRow = note
-    ? rowSvg({ y: 660, icon: '✦', label: 'Note', value: note, accent: t.accent })
-    : '';
 
   const svg = `
   <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#010914"/>
-        <stop offset="52%" stop-color="#031827"/>
+        <stop offset="55%" stop-color="#031827"/>
         <stop offset="100%" stop-color="#052f35"/>
       </linearGradient>
-      <filter id="glow">
-        <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="${t.accent}" flood-opacity="0.55"/>
-      </filter>
-      <filter id="cardShadow">
-        <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000000" flood-opacity="0.45"/>
-      </filter>
-      <clipPath id="logoCircle">
-        <circle cx="205" cy="295" r="112"/>
-      </clipPath>
+      <filter id="glow"><feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="${accent}" flood-opacity="0.65"/></filter>
+      <filter id="shadow"><feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000000" flood-opacity="0.55"/></filter>
+      <clipPath id="logoCircle"><circle cx="212" cy="292" r="128"/></clipPath>
     </defs>
 
-    <rect width="${width}" height="${height}" rx="38" fill="url(#bg)" filter="url(#cardShadow)"/>
-    <rect x="18" y="18" width="${width - 36}" height="${height - 36}" rx="34" fill="none" stroke="#d4af37" stroke-width="3" opacity="0.55"/>
+    <rect width="${width}" height="${height}" rx="38" fill="url(#bg)" filter="url(#shadow)"/>
+    <rect x="14" y="14" width="${width - 28}" height="${height - 28}" rx="32" fill="none" stroke="${accent}" stroke-width="2"/>
 
-    <text x="58" y="74" font-family="Arial" font-size="35" font-weight="900" fill="${t.gold}">DIGITAL BUSINESS PROFILE</text>
+    <text x="58" y="73" font-family="Arial" font-size="30" letter-spacing="11" font-weight="800" fill="${accent}">DIGITAL BUSINESS PROFILE</text>
+    <rect x="58" y="94" width="320" height="43" rx="20" fill="#031f1b" stroke="${accent}" stroke-width="1.7"/>
+    <text x="82" y="124" font-family="Arial" font-size="20" font-weight="900" fill="${accent}">☑ VERIFIED BUSINESS</text>
 
-    <rect x="58" y="94" width="365" height="38" rx="10" fill="#031f1b" stroke="${t.accent}" stroke-width="1.6"/>
-    <text x="82" y="120" font-family="Arial" font-size="21" font-weight="900" fill="${t.accent}">✓ VERIFIED BUSINESS PROFILE</text>
-
-    <circle cx="205" cy="295" r="122" fill="#ffffff" stroke="${t.accent}" stroke-width="5" filter="url(#glow)"/>
+    <circle cx="212" cy="292" r="137" fill="#061b1f" stroke="#ffffff" stroke-width="5" filter="url(#glow)"/>
     ${
       logoDataUrl
-        ? `<image href="${logoDataUrl}" x="93" y="183" width="224" height="224" clip-path="url(#logoCircle)"/>`
-        : `<circle cx="205" cy="295" r="112" fill="#0f766e"/><text x="205" y="322" text-anchor="middle" font-family="Arial" font-size="58" font-weight="900" fill="#ffffff">${escapeXml(initials(name))}</text>`
+        ? `<circle cx="212" cy="292" r="128" fill="#ffffff"/><image href="${logoDataUrl}" x="84" y="164" width="256" height="256" clip-path="url(#logoCircle)"/>`
+        : `<text x="212" y="335" text-anchor="middle" font-family="Arial" font-size="86" font-weight="900" fill="#ffffff">${escapeXml(initials(name))}</text><path d="M235 235 C250 225,260 226,275 224 C266 242,250 248,234 244 Z" fill="${accent}"/>`
     }
 
-    <text x="385" y="250" font-family="Arial" font-size="51" font-weight="900" fill="#ffffff">${escapeXml(name).slice(0, 28)}</text>
-    <text x="385" y="306" font-family="Arial" font-size="23" font-weight="800" fill="${t.accent}">${escapeXml(businessType).slice(0, 52)}</text>
+    <text x="390" y="270" font-family="Arial" font-size="64" font-weight="900" fill="#ffffff">${escapeXml(name).slice(0, 26)}<tspan fill="${accent}">.</tspan></text>
+    <text x="390" y="325" font-family="Arial" font-size="25" fill="#ffffff">We invest in businesses — <tspan fill="${accent}">${escapeXml(businessType).slice(0, 35)}</tspan></text>
 
-    ${rowSvg({ y: 420, icon: '☎', label: 'Phone', value: phone, accent: t.accent })}
-    ${rowSvg({ y: 470, icon: '☘', label: 'WhatsApp', value: whatsapp, accent: t.accent })}
-    ${rowSvg({ y: 520, icon: '✉', label: 'Email', value: email, accent: t.accent })}
-    ${rowSvg({ y: 570, icon: '⌖', label: 'Address', value: address, accent: t.accent })}
-    ${rowSvg({ y: 620, icon: '🌐', label: 'Website', value: website, accent: t.accent })}
-    ${noteRow}
+    ${rowSvg({ y: 470, icon: '☎', label: 'Phone', value: phone, accent })}
+    ${rowSvg({ y: 535, icon: '✉', label: 'Email', value: email, accent })}
+    ${rowSvg({ y: 600, icon: '●', label: 'Address', value: address, accent })}
+    ${rowSvg({ y: 665, icon: '◎', label: 'Website', value: website, accent })}
+    ${note ? rowSvg({ y: 730, icon: '★', label: 'Note', value: note, accent }) : ''}
 
-    <rect x="1035" y="70" width="310" height="305" rx="24" fill="#031f1b" stroke="${t.accent}" stroke-width="2"/>
-    <text x="1190" y="112" text-anchor="middle" font-family="Arial" font-size="24" font-weight="900" fill="${t.accent}">SCAN TO CHAT</text>
-    <rect x="1105" y="135" width="170" height="170" rx="18" fill="#ffffff"/>
-    <image href="${qrDataUrl}" x="1115" y="145" width="150" height="150"/>
-    <circle cx="1190" cy="220" r="29" fill="${t.accent}" opacity="0.92"/>
-    <text x="1190" y="232" text-anchor="middle" font-family="Arial" font-size="28" font-weight="900" fill="#ffffff">☎</text>
-    <text x="1190" y="333" text-anchor="middle" font-family="Arial" font-size="17" fill="#ffffff">Scan to WhatsApp</text>
+    ${ownerName ? `<line x1="970" y1="45" x2="970" y2="155" stroke="#ffffff" opacity="0.55"/><text x="1110" y="85" font-family="Arial" font-size="40" font-weight="900" fill="#ffffff">${escapeXml(ownerName).slice(0, 25)}</text><text x="1112" y="122" font-family="Arial" font-size="25" fill="${accent}">${escapeXml(ownerTitle || 'Director').slice(0, 25)}</text><line x1="1112" y1="145" x2="1195" y2="145" stroke="${accent}" stroke-width="3"/>` : ''}
 
-    ${promoBlock}
+    <rect x="1040" y="180" width="430" height="450" rx="28" fill="#031f1b" stroke="${accent}" stroke-width="1.8"/>
+    <text x="1255" y="230" text-anchor="middle" font-family="Arial" font-size="29" font-weight="900" fill="${accent}">SCAN TO CONNECT</text>
+    <rect x="1132" y="258" width="245" height="245" rx="20" fill="#ffffff"/>
+    <image href="${qrDataUrl}" x="1147" y="273" width="215" height="215"/>
+    <circle cx="1255" cy="380" r="42" fill="${accent}" stroke="#ffffff" stroke-width="7"/>
+    <text x="1255" y="394" text-anchor="middle" font-family="Arial" font-size="40" font-weight="900" fill="#ffffff">☎</text>
+    <text x="1255" y="545" text-anchor="middle" font-family="Arial" font-size="24" fill="#ffffff">Scan to Save Contact</text>
+    <text x="1255" y="578" text-anchor="middle" font-family="Arial" font-size="24" fill="#ffffff">&amp; Chat on WhatsApp</text>
+    <rect x="1090" y="607" width="330" height="54" rx="27" fill="${accent}"/>
+    <text x="1255" y="643" text-anchor="middle" font-family="Arial" font-size="25" font-weight="900" fill="#ffffff">SCAN TO CONNECT</text>
+
     ${footer}
   </svg>`;
 
   const buffer = await sharp(Buffer.from(svg)).png().toBuffer();
-
-  return saveArtifact({
-    buffer,
-    agent: 'vcard',
-    type: 'png',
-    ext: 'png'
-  });
+  return saveArtifact({ buffer, agent: 'vcard', type: 'png', ext: 'png' });
 }
 
-module.exports = {
-  generateBusinessVCardPNG,
-  vcardPayload,
-  completion
-};
+module.exports = { generateBusinessVCardPNG, vcardPayload, completion };
