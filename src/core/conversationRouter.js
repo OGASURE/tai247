@@ -8,6 +8,7 @@ const { deleteUserState, getUserState } = require('../config/redis');
 const { sendMainMenu } = require('../services/whatsappMenuService');
 const { handleIdentityCommand } = require('../services/identityEngine/commandRouter');
 const { handleMyBizRouter } = require('../services/identityEngine/myBizRouter');
+const { handleQrProductRouter } = require('../services/qrPlatform/qrProductRouter');
 const { markHomeMenu, handleHomeMenuChoice } = require('../services/whatsappHomeRouter');
 const { isMainMenuTrigger } = require('../services/mainMenuTrigger');
 const { isLedgerIntent, looksLikeBusinessRecordMessage, unknownFallbackMessage } = require('../services/businessRecordGuard');
@@ -32,6 +33,15 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
         await safeSendMessage(from, homeChoice.message, 'home_menu_choice');
       }
       return { success: true, homeChoice };
+    }
+
+    // QR Platform must beat MyBiz, ledger and LLM.
+    const qrProduct = await handleQrProductRouter({ user, from, message });
+    if (qrProduct?.handled) {
+      if (qrProduct.message) {
+        await safeSendMessage(from, qrProduct.message, 'qr_product_router');
+      }
+      return { success: true, qrProduct };
     }
 
     // MyBiz journey must beat ledger/LLM.

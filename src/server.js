@@ -77,11 +77,13 @@ app.use(express.urlencoded({
 const whatsappRoutes = require('./routes/whatsapp');
 const paymentRoutes = require('./routes/payment');
 const qrRedirectRoutes = require('./routes/qrRedirect');
+const qrApiRoutes = require('./routes/qrApi');
 
 app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/admin', adminAgentsRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/q', qrRedirectRoutes);
+app.use('/api/v1/qr', qrApiRoutes);
 
 // =====================================================
 // HEALTH & READINESS ENDPOINTS
