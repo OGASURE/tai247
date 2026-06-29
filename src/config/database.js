@@ -614,6 +614,142 @@ async function upsertBusinessProfile(userId, updates = {}) {
 
 
 // =====================================================
+// QR ENGINE OPERATIONS
+// =====================================================
+
+async function createQRCodeRecord(input = {}) {
+  const row = {
+    code: input.code,
+    user_id: input.userId || input.user_id || null,
+    business_profile_id: input.businessProfileId || input.business_profile_id || null,
+    title: input.title || null,
+    qr_type: input.qrType || input.qr_type || 'url',
+    destination_url: input.destinationUrl || input.destination_url,
+    payload: input.payload || input.destinationUrl || input.destination_url,
+    status: input.status || 'active',
+    is_dynamic: input.isDynamic !== undefined ? !!input.isDynamic : true,
+    is_permanent: input.isPermanent !== undefined ? !!input.isPermanent : false,
+    expires_at: input.expiresAt || input.expires_at || null,
+    metadata: input.metadata || {},
+    updated_at: new Date().toISOString()
+  };
+
+  if (!row.code) throw new Error('QR code is required');
+  if (!row.destination_url) throw new Error('QR destination_url is required');
+
+  const { data, error } = await supabase
+    .from('qr_codes')
+    .insert(row)
+    .select()
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to create QR code: ${error.message}`);
+  return data;
+}
+
+async function getQRCodeByCode(code) {
+  const { data, error } = await supabase
+    .from('qr_codes')
+    .select('*')
+    .eq('code', code)
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to fetch QR code: ${error.message}`);
+  return data || null;
+}
+
+async function getUserQRCodes(userId, limit = 20) {
+  UserIdSchema.parse(userId);
+
+  const { data, error } = await supabase
+    .from('qr_codes')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(Math.min(Number(limit) || 20, 100));
+
+  if (error) throw new Error(`Failed to fetch user QR codes: ${error.message}`);
+  return data || [];
+}
+
+async function updateQRCodeByCode(code, updates = {}) {
+  const allowed = {
+    updated_at: new Date().toISOString()
+  };
+
+  const map = {
+    title: 'title',
+    qrType: 'qr_type',
+    qr_type: 'qr_type',
+    destinationUrl: 'destination_url',
+    destination_url: 'destination_url',
+    payload: 'payload',
+    status: 'status',
+    isDynamic: 'is_dynamic',
+    is_dynamic: 'is_dynamic',
+    isPermanent: 'is_permanent',
+    is_permanent: 'is_permanent',
+    expiresAt: 'expires_at',
+    expires_at: 'expires_at',
+    metadata: 'metadata'
+  };
+
+  for (const [from, to] of Object.entries(map)) {
+    if (updates[from] !== undefined) allowed[to] = updates[from];
+  }
+
+  const { data, error } = await supabase
+    .from('qr_codes')
+    .update(allowed)
+    .eq('code', code)
+    .select()
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to update QR code: ${error.message}`);
+  return data || null;
+}
+
+async function recordQRScan({ qrCodeId, code, userAgent, ipHash, referer, channel, metadata = {} }) {
+  const { error } = await supabase
+    .from('qr_scans')
+    .insert({
+      qr_code_id: qrCodeId || null,
+      code,
+      user_agent: userAgent || null,
+      ip_hash: ipHash || null,
+      referer: referer || null,
+      channel: channel || null,
+      metadata
+    });
+
+  if (error) throw new Error(`Failed to record QR scan: ${error.message}`);
+
+  if (qrCodeId) {
+    await supabase.rpc('increment_qr_scan_count', { p_qr_code_id: qrCodeId }).then(async ({ error: rpcError }) => {
+      if (!rpcError) return;
+      const { data: current } = await supabase
+        .from('qr_codes')
+        .select('scan_count')
+        .eq('id', qrCodeId)
+        .maybeSingle();
+
+      await supabase
+        .from('qr_codes')
+        .update({
+          scan_count: Number(current?.scan_count || 0) + 1,
+          last_scan_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', qrCodeId);
+    });
+  }
+
+  return true;
+}
+
+
+
+// =====================================================
 // LEDGER OPERATIONS
 // =====================================================
 
@@ -1280,3 +1416,10 @@ module.exports.groupLedgerEntriesByType = groupLedgerEntriesByType;
 module.exports.getLedgerStats = getLedgerStats;
 module.exports.getTopSellingItems = getTopSellingItems;
 
+
+// QR operation exports
+module.exports.createQRCodeRecord = createQRCodeRecord;
+module.exports.getQRCodeByCode = getQRCodeByCode;
+module.exports.getUserQRCodes = getUserQRCodes;
+module.exports.updateQRCodeByCode = updateQRCodeByCode;
+module.exports.recordQRScan = recordQRScan;
