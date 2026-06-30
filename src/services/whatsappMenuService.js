@@ -28,7 +28,7 @@ async function sendMainMenu(from) {
   return sendImageAsset(
     from,
     'menu.main',
-    '🌍 TAI247 Main Menu\n\nReply with the option letter.\n\nSend TAITAI anytime to return here.'
+    '🌍 TAI Workspace\n\nReply with the option letter.\n\nSend TAITAI anytime to return to TAI Workspace.'
   );
 }
 
@@ -36,7 +36,7 @@ async function sendBusinessMenu(from) {
   return sendImageAsset(
     from,
     'menu.business',
-    '🏢 My Business\n\nReply with the option letter.\n\nSend TAITAI anytime to return to main menu.',
+    '🏢 My Business\n\nReply with the option letter.\n\nSend TAITAI anytime to return to TAI Workspace.',
     'menu.main'
   );
 }

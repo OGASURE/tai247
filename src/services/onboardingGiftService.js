@@ -37,7 +37,7 @@ async function maybeSendWelcomeGift(user, from) {
 
   await safeSendMessage(
     from,
-    `📘 Your TAI Welcome Pack is ready.\n\nOpen it here:\n${catalogue.url}\n\nSend TAITAI anytime to return to the main menu.`,
+    `📘 Your TAI Welcome Pack is ready.\n\nOpen it here:\n${catalogue.url}\n\nSend TAITAI anytime to return to TAI Workspace.`,
     'tai_welcome_pack'
   );
 

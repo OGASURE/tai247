@@ -26,6 +26,15 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
       return { success: true, source: 'main_menu_trigger' };
     }
 
+    // QR Studio state and commands must beat Home, MyBiz, ledger and LLM.
+    const qrProduct = await handleQrProductRouter({ user, from, message });
+    if (qrProduct?.handled) {
+      if (qrProduct.message) {
+        await safeSendMessage(from, qrProduct.message, 'qr_product_router');
+      }
+      return { success: true, qrProduct };
+    }
+
     // Main menu choices must beat ledger/LLM after TAITAI.
     const homeChoice = await handleHomeMenuChoice({ user, from, message });
     if (homeChoice?.handled) {
@@ -33,15 +42,6 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
         await safeSendMessage(from, homeChoice.message, 'home_menu_choice');
       }
       return { success: true, homeChoice };
-    }
-
-    // QR Platform must beat MyBiz, ledger and LLM.
-    const qrProduct = await handleQrProductRouter({ user, from, message });
-    if (qrProduct?.handled) {
-      if (qrProduct.message) {
-        await safeSendMessage(from, qrProduct.message, 'qr_product_router');
-      }
-      return { success: true, qrProduct };
     }
 
     // MyBiz journey must beat ledger/LLM.
@@ -90,7 +90,7 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
           success: false,
           message:
             'I did not understand that yet.\n\n' +
-            'Send TAITAI to return to the main menu.'
+            'Send TAITAI to return to TAI Workspace.'
         }
       };
     }
@@ -101,7 +101,7 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
     if (!review.approved) {
       await safeSendMessage(
         from,
-        review.response || 'I could not complete that.\n\nSend TAITAI to return to the main menu.',
+        review.response || 'I could not complete that.\n\nSend TAITAI to return to TAI Workspace.',
         'conversation_review_rejected'
       );
       return { success: false, intent: resolvedIntent, executionResult, review };
@@ -114,7 +114,7 @@ async function routeConversationTurn({ from, user, message, messageId, intent })
     return { success: true, intent: resolvedIntent, executionResult, review };
   } catch (error) {
     logger.error({ error: error.message, from: from?.slice?.(-6), stack: error.stack }, 'Conversation router failed');
-    await safeSendMessage(from, '❌ Something went wrong. Send TAITAI to return to the main menu.', 'conversation_router_failed');
+    await safeSendMessage(from, '❌ Something went wrong. Send TAITAI to return to TAI Workspace.', 'conversation_router_failed');
     return { success: false, error: error.message };
   }
 }

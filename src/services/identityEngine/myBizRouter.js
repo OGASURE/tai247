@@ -13,6 +13,7 @@ const {
 const logger = require('../../utils/logger');
 const { createReference, initializePaystackTransaction } = require('../paystackClient');
 const { showBusinessHub, shareBusinessCard, downloadQr } = require('../businessIdentity/businessHub');
+const { isMainMenuTrigger } = require('../mainMenuTrigger');
 
 const WIZARD = 'business_identity';
 
@@ -340,7 +341,7 @@ async function handleMyBizRouter({ user, from, message }) {
   }
 
 
-  if (upper === 'TAITAI') {
+  if (isMainMenuTrigger(text)) {
     await clearWizard(from);
     await sendMainMenu(from);
     await markHomeMenu(from);
@@ -349,7 +350,7 @@ async function handleMyBizRouter({ user, from, message }) {
 
   if (/^(EXIT|CANCEL|STOP|DONE)$/i.test(text)) {
     await clearWizard(from);
-    return { handled: true, message: '✅ Business setup closed. Send TAITAI anytime for the main menu.' };
+    return { handled: true, message: '✅ Business setup closed. Send TAITAI anytime for TAI Workspace.' };
   }
 
   if (/^mybiz$/i.test(text)) {

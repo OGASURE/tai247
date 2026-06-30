@@ -43,7 +43,7 @@ function unknownFallbackMessage() {
   return (
     "I'm TAI, your AI business assistant.\n\n" +
     'I can help with business cards, business records, receipts, invoices, CVs, designs and more.\n\n' +
-    'Send TAITAI to open the main menu.'
+    'Send TAITAI to open TAI Workspace.'
   );
 }
 

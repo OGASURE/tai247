@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { setUserState, getUserState, deleteUserState } = require('../../config/redis');
-const { QR_STATE } = require('./constants');
+const { QR_STATE, QR_MENU_STATE } = require('./constants');
 const QR = require('./qrSdk');
 const {
   qrPurposeMenu,
@@ -10,7 +10,8 @@ const {
   QR_TYPE_OPTIONS,
   QR_ALERT_OPTIONS
 } = require('./qrMenu');
-const { sendWhatsAppImage } = require('../whatsappSender');
+const { sendWhatsAppImage, sendWhatsAppDocument } = require('../whatsappSender');
+const { generatePowerInYourQrGuide } = require('./powerInYourQrGenerator');
 
 function clean(text = '') { return String(text || '').trim(); }
 function norm(text = '') { return clean(text).toLowerCase().replace(/\s+/g, ''); }
@@ -117,6 +118,7 @@ function nextStep(step, payload) {
   while (++i < FLOW.length) {
     const n = FLOW[i];
     if (n === 'alertDestination' && (!payload.alertChannels || payload.alertChannels.includes('none'))) continue;
+    if (n === 'customBrand' && payload.designMode !== 'customized_paid') continue;
     if ((n === 'password' || n === 'confirmPassword') && !payload.passwordProtected) continue;
     return n;
   }
@@ -334,7 +336,7 @@ async function continueQrWizard({ user, from, message }) {
       };
     }
 
-    await deleteUserState(from);
+    await setUserState(from, QR_MENU_STATE, {}, 900);
 
     console.log('QR_STUDIO_CREATE_RESULT', {
       code: result.code,
@@ -345,6 +347,8 @@ async function continueQrWizard({ user, from, message }) {
 
     if (result.asset?.url || result.artifact?.url) {
       const imageUrl = result.asset?.url || result.artifact?.url;
+
+      // 1. Send the QR PNG first for instant viewing.
       await sendWhatsAppImage(from, imageUrl, [
         '✅ QR Created',
         '',
@@ -356,15 +360,31 @@ async function continueQrWizard({ user, from, message }) {
         `Access: ${payload.passwordProtected ? 'Password protected' : 'Open'}`,
         `Expires: ${result.expiresAt || 'Permanent'}`,
         '',
-        '📷 Your QR PNG has been sent above.',
-        '',
-        'Commands:',
-        'DOWNLOAD QR ' + result.code,
-        'MY QR',
-        'QR STATS ' + result.code,
-        'CREATE QR',
-        'HOME'
+        '📷 Your QR PNG has been sent above.'
       ].join('\n'));
+
+      // 2. Send the starter package separately.
+      try {
+        const guide = await generatePowerInYourQrGuide({
+          qr: result.qr,
+          payload,
+          result
+        });
+
+        if (guide?.artifact?.url) {
+          await sendWhatsAppDocument(
+            from,
+            guide.artifact.url,
+            guide.filename || `Power-In-Your-QR-${result.code}.pdf`,
+            '📘 Power In Your QR\n\nYour starter guide and growth ideas are attached.'
+          );
+        }
+      } catch (guideError) {
+        console.error('QR_POWER_GUIDE_FAILED', {
+          message: guideError.message,
+          code: result.code
+        });
+      }
     }
 
     return {
@@ -380,7 +400,7 @@ async function continueQrWizard({ user, from, message }) {
         '• Password/security QR',
         '• OTQR/expirable QR',
         '',
-        'Send QR to create or manage more.'
+        'You are still inside QR Studio.\n\n1. Create QR\n2. My QR Codes\n3. Download QR\n4. Edit QR\n5. QR Stats\n6. TAI Workspace\n7. Exit QR Studio'
       ].join('\n')
     };
   }
