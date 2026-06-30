@@ -1,6 +1,6 @@
 module.exports = {
   id: 'qr',
-  name: 'TAI QR Studio Studio',
+  name: 'TAI QR Studio',
   version: '1.0.0',
   apiVersion: 'v1',
   status: 'platform_v1',
