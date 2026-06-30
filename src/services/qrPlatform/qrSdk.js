@@ -12,6 +12,7 @@ const {
 } = require('../qrEngine/qrGenerator');
 
 const { saveQrPng } = require('./qrAssets');
+const { saveArtifact } = require('../artifactService');
 const { getSettings } = require('./platformSettings');
 
 function userIdOf(userOrId) {
@@ -198,15 +199,19 @@ async function download({ code, user = null, branded = true } = {}) {
       })
     : await createQrPngBuffer(url, { width: 1000 });
 
-  const asset = await saveQrPng({
+  const asset = await saveArtifact({
     buffer,
-    code: qr.code
+    agent: 'qr',
+    type: 'png',
+    ext: 'png'
   });
 
   return {
     success: true,
     qr,
-    asset
+    asset,
+    filename: `${qr.code}.png`,
+    regenerated: true
   };
 }
 
