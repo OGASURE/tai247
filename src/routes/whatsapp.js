@@ -199,9 +199,26 @@ async function processSingleMessage(message) {
     throw error;
   }
 
-  const rateLimit = await incrementRateLimit(`whatsapp:${from}`, 60000, 10);
+  const rateState = await getUserState(from);
+  const isGuidedFlow = [
+    'qr_platform_wizard',
+    'qr_platform_menu'
+  ].includes(rateState?.state);
+
+  const rateLimit = await incrementRateLimit(
+    `whatsapp:${from}`,
+    60000,
+    isGuidedFlow ? 100 : 10
+  );
+
   if (!rateLimit.allowed) {
-    await safeSendMessage(from, '⚠️ Too many messages. Please wait.', 'rate_limit');
+    await safeSendMessage(
+      from,
+      isGuidedFlow
+        ? '⚠️ TAI QR Studio is receiving replies too fast. Please wait a few seconds, then continue.'
+        : '⚠️ Too many messages. Please wait.',
+      'rate_limit'
+    );
     return;
   }
 

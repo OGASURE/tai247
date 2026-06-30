@@ -63,16 +63,43 @@ async function create({ user, input = {}, businessProfileId = null, channel = nu
     ...input
   });
 
-  const result = await createRegisteredQR({
-    user,
-    input: finalInput,
-    businessProfileId,
-    channel: channel || settings.defaults.channel
-  });
+  let result;
+  try {
+    result = await createRegisteredQR({
+      user,
+      input: finalInput,
+      businessProfileId,
+      channel: channel || settings.defaults.channel
+    });
+  } catch (error) {
+    const msg = String(error.message || '');
+    if (!msg.includes('qr_codes_user_id_fkey')) {
+      throw error;
+    }
+
+    console.warn('QR_CREATE_USER_FK_RETRY_ANONYMOUS', {
+      userId: user?.id || user?.user_id || null,
+      reason: msg
+    });
+
+    result = await createRegisteredQR({
+      user: null,
+      input: {
+        ...finalInput,
+        metadata: {
+          ...(finalInput.metadata || {}),
+          originalUserId: user?.id || user?.user_id || null,
+          userFkRetryAnonymous: true
+        }
+      },
+      businessProfileId,
+      channel: channel || settings.defaults.channel
+    });
+  }
 
   const code = result?.qr?.code || result?.code || finalInput.code || 'qr';
 
-  const asset = await saveQrPng({
+  const asset = result.artifact || await saveQrPng({
     buffer: result.pngBuffer || result.buffer,
     code
   });
@@ -84,6 +111,7 @@ async function create({ user, input = {}, businessProfileId = null, channel = nu
     dynamicUrl: result.dynamicUrl,
     destinationUrl: result.destinationUrl,
     asset,
+    artifact: result.artifact || null,
     expiresAt: result?.qr?.expires_at || null
   };
 }

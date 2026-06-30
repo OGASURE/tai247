@@ -107,14 +107,7 @@ function createDynamicQrUrl({ baseUrl, code }) {
 
 function buildQrPayload(input = {}) {
   const type = String(input.type || input.kind || 'url').trim().toLowerCase();
-  const data = input.data || input.destination || input;
-
-  if (input.dynamic === true) {
-    return createDynamicQrUrl({
-      baseUrl: input.baseUrl || process.env.PUBLIC_BASE_URL || 'https://tai247.com',
-      code: input.code || randomQrCode('QR')
-    });
-  }
+  const data = input.data || input;
 
   switch (type) {
     case 'url':

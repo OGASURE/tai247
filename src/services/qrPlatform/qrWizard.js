@@ -1,89 +1,73 @@
+const crypto = require('crypto');
 const { setUserState, getUserState, deleteUserState } = require('../../config/redis');
 const { QR_STATE } = require('./constants');
 const QR = require('./qrSdk');
-const { qrTypeMenu, qrSourceMenu, QR_TYPE_OPTIONS, QR_SOURCE_OPTIONS } = require('./qrMenu');
+const {
+  qrPurposeMenu,
+  qrTypeMenu,
+  qrAlertMenu,
+  QR_PURPOSE_OPTIONS,
+  QR_TYPE_OPTIONS,
+  QR_ALERT_OPTIONS
+} = require('./qrMenu');
 const { sendWhatsAppImage } = require('../whatsappSender');
 
-const CREATE_QR_FLOW = [
-  {
-    id: 'type',
-    field: 'type',
-    question: qrTypeMenu
-  },
-  {
-    id: 'destination',
-    field: 'destination',
-    question: destinationPrompt
-  },
-  {
-    id: 'source',
-    field: 'source',
-    question: qrSourceMenu
-  },
-  {
-    id: 'campaign',
-    field: 'campaignName',
-    question: campaignPrompt
-  },
-  {
-    id: 'title',
-    field: 'title',
-    question: titlePrompt
-  },
-  {
-    id: 'tracking',
-    field: 'tracking',
-    question: trackingPrompt
-  },
-  {
-    id: 'alerts',
-    field: 'alerts',
-    question: alertsPrompt
-  },
-  {
-    id: 'design',
-    field: 'design',
-    question: designPrompt
-  },
-  {
-    id: 'access',
-    field: 'access',
-    question: accessPrompt
-  },
-  {
-    id: 'expiry',
-    field: 'expiry',
-    question: expiryPrompt
-  }
-];
+function clean(text = '') { return String(text || '').trim(); }
+function norm(text = '') { return clean(text).toLowerCase().replace(/\s+/g, ''); }
 
-function clean(text = '') {
-  return String(text || '').trim();
+function optionValues(options, text) {
+  const raw = String(text || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const values = raw.map((x) => optionValue(options, x)).filter(Boolean);
+  return [...new Set(values)];
 }
 
-function normalizeChoice(text = '') {
-  return clean(text).toLowerCase().replace(/\s+/g, '');
+
+function normalizePhoneForQr(value = '') {
+  const raw = String(value || '').trim().replace(/[\s()-]/g, '');
+  if (/^\+[1-9]\d{7,14}$/.test(raw)) return raw;
+  if (/^0\d{10}$/.test(raw)) return '+234' + raw.slice(1);
+  if (/^234\d{10}$/.test(raw)) return '+' + raw;
+  return raw;
+}
+
+function isInternationalPhone(value = '') {
+  return /^\+[1-9]\d{7,14}$/.test(String(value || '').replace(/[\s()-]/g, ''));
 }
 
 function optionValue(options, text) {
-  const normalized = normalizeChoice(text);
-  const found = options.find((item) => {
-    return item.key === normalized || normalizeChoice(item.value) === normalized || normalizeChoice(item.label) === normalized;
-  });
-  return found?.value || null;
+  const n = norm(text);
+  return options.find((x) => x.key === n || norm(x.value) === n || norm(x.label) === n)?.value || null;
+}
+function isSkip(text) { return /^(skip|none|no|n\/a|-|\.)$/i.test(clean(text)); }
+function isYes(text) { return /^(yes|y|true|on|1)$/i.test(clean(text)); }
+
+function hashPassword(password, salt) {
+  return crypto.createHash('sha256').update(`${salt}:${password}`).digest('hex');
 }
 
-function yes(text = '') {
-  return /^(yes|y|true|on|enable|enabled|1)$/i.test(clean(text));
+
+function reviewPrompt(payload = {}) {
+  return [
+    'Review your QR before creation:',
+    '',
+    `Purpose: ${payload.purpose || '-'}`,
+    `Type: ${payload.type || '-'}`,
+    `Destination: ${payload.destination || '-'}`,
+    `Campaign: ${payload.campaignName || '-'}`,
+    `Title: ${payload.title || '-'}`,
+    `CTA: ${payload.callToAction || '-'}`,
+    `Tracking: ${payload.trackingEnabled ? 'ON' : 'OFF'}`,
+    `Alert: ${payload.alertChannel || 'none'} ${payload.alertDestination ? '(' + payload.alertDestination + ')' : ''}`,
+    `Design: ${payload.designMode || (payload.branded ? 'branded' : 'plain')}`,
+    `Access: ${payload.passwordProtected ? 'password protected' : 'open'}`,
+    `Expiry: ${payload.expiryLabel || '-'}`,
+    '',
+    'Reply DONE to create.',
+    'Reply RE-EDIT PURPOSE, TYPE, DESTINATION, CAMPAIGN, TITLE, CTA, TRACKING, ALERTS, DESIGN, ACCESS or EXPIRY. You can also reply EDIT PURPOSE.',
+    'Reply CANCEL to exit.'
+  ].join('\n');
 }
 
-function no(text = '') {
-  return /^(no|n|false|off|disable|disabled|0)$/i.test(clean(text));
-}
-
-function skip(text = '') {
-  return /^(skip|none|no|n\/a|-|.)$/i.test(clean(text));
-}
 
 function destinationPrompt(payload = {}) {
   const prompts = {
@@ -95,111 +79,65 @@ function destinationPrompt(payload = {}) {
     inventory: 'Send the product/inventory link or product reference.',
     custom: 'Send the custom link this QR should open.'
   };
-
-  return prompts[payload.type] || 'Send the destination for this QR.';
+  return `${prompts[payload.type] || 'Send the destination for this QR.'}\n\nSend BACK, HOME or CANCEL anytime.`;
 }
 
-function campaignPrompt() {
-  return [
-    'Campaign/source name?',
-    '',
-    'Example: June flyer, Shop front sticker, CV promo, Affiliate Kunle.',
-    '',
-    'Reply SKIP if not needed.'
-  ].join('\n');
+const QUESTIONS = {
+  purpose: () => qrPurposeMenu(),
+  type: () => qrTypeMenu(),
+  destination: destinationPrompt,
+  campaign: () => 'Campaign/source name?\nExample: June flyer, Shop front sticker, Affiliate Kunle.\n\nReply SKIP to use default.',
+  title: () => 'Internal title for this QR?\nExample: Shop WhatsApp QR\n\nReply SKIP to auto-name it.',
+  cta: () => 'Text to appear with/on the QR?\nExamples:\nScan to connect\nScan to order\nScan to get CV in 3 minutes\n\nReply SKIP for default.',
+  tracking: () => 'Enable analytics/tracking?\nThis supports scan count, timeline, geo insight, device/browser, referral, campaign, affiliate and conversion metadata.\n\nReply YES or NO.',
+  alerts: () => qrAlertMenu(),
+  alertDestination: (p) => {
+    if (p.currentAlertChannel === 'whatsapp') return 'Send WhatsApp number for scan alerts in international format.\nExample: +2348023862081\nReply ME to use this chat number.';
+    if (p.currentAlertChannel === 'email') return 'Send email address for scan alerts.';
+    if (p.currentAlertChannel === 'sms') return 'Send phone number for SMS alerts in international format.\nExample: +2348023862081';
+    if (p.currentAlertChannel === 'webhook') return 'Send webhook URL for scan alerts.';
+    return 'Reply SKIP.';
+  },
+  design: () => 'Design style?\n1. Branded TAI QR\n2. Plain QR\n3. Customized Branded QR (Paid)\n\nReply 1, 2, 3, BRANDED, PLAIN or CUSTOM.',
+  customBrand: () => 'Customized brand details?\nSend brand name and color, e.g. Zain Fashion, gold\n\nReply SKIP to continue.',
+  access: () => 'Access control?\n1. Open to everyone\n2. Password protected\n\nReply 1 or 2.',
+  password: () => 'Set password for this QR.\nMinimum 4 characters.',
+  confirmPassword: () => 'Confirm password.',
+  expiry: () => 'Expiry?\n1. Free / 24 hours\n2. Permanent\n3. OTQR / 5 minutes\n4. OTQR / 15 minutes\n5. OTQR / 1 hour\n\nReply with a number.',
+  review: reviewPrompt
+};
+
+const FLOW = [
+  'purpose','type','destination','campaign','title','cta','tracking','alerts',
+  'alertDestination','design','customBrand','access','password','confirmPassword','expiry','review'
+];
+
+function nextStep(step, payload) {
+  let i = FLOW.indexOf(step);
+  while (++i < FLOW.length) {
+    const n = FLOW[i];
+    if (n === 'alertDestination' && (!payload.alertChannels || payload.alertChannels.includes('none'))) continue;
+    if ((n === 'password' || n === 'confirmPassword') && !payload.passwordProtected) continue;
+    return n;
+  }
+  return 'done';
 }
 
-function titlePrompt(payload = {}) {
-  return [
-    'Title for this QR?',
-    '',
-    `Example: ${payload.campaignName || payload.source || payload.type || 'Shop'} QR`
-  ].join('\n');
-}
-
-function trackingPrompt() {
-  return [
-    'Enable tracking/analytics?',
-    '',
-    'This can help show:',
-    '- Scan count',
-    '- Scan time',
-    '- Location insight when available',
-    '- Campaign/source attribution',
-    '',
-    'Reply YES or NO.'
-  ].join('\n');
-}
-
-function alertsPrompt() {
-  return [
-    'Do you want alerts when this QR is scanned?',
-    '',
-    'Reply YES for scan alerts, or NO.'
-  ].join('\n');
-}
-
-function designPrompt() {
-  return [
-    'Design style?',
-    '',
-    '1. Branded TAI QR',
-    '2. Plain QR',
-    '',
-    'Reply 1, 2, BRANDED or PLAIN.'
-  ].join('\n');
-}
-
-function accessPrompt() {
-  return [
-    'Access control?',
-    '',
-    'For now:',
-    '1. Open to everyone',
-    '2. Password-protected later',
-    '',
-    'Reply 1 or OPEN for now.'
-  ].join('\n');
-}
-
-function expiryPrompt() {
-  return [
-    'Permanent or 24-hour free?',
-    '',
-    'Reply PERMANENT or FREE.'
-  ].join('\n');
-}
-
-function stepIndex(stepId) {
-  const idx = CREATE_QR_FLOW.findIndex((step) => step.id === stepId);
-  return idx < 0 ? 0 : idx;
-}
-
-function nextStep(stepId) {
-  const idx = stepIndex(stepId);
-  return CREATE_QR_FLOW[idx + 1]?.id || 'done';
-}
-
-function unpackState(state) {
-  const data = state?.data || {};
-  return {
-    step: data.step || 'type',
-    payload: data.payload || {}
-  };
-}
-
-function questionFor(stepId, payload = {}) {
-  const step = CREATE_QR_FLOW[stepIndex(stepId)];
-  if (!step) return 'Send QR to start again.';
-  return typeof step.question === 'function' ? step.question(payload) : step.question;
+function unpack(state) {
+  const d = state?.data || {};
+  return { step: d.step || 'purpose', payload: d.payload || {} };
 }
 
 function applyDestination(payload, text) {
-  payload.destination = text;
+  const normalizedPhone = normalizePhoneForQr(text);
 
-  if (payload.type === 'website' || payload.type === 'custom' || payload.type === 'inventory') payload.url = text;
-  if (payload.type === 'whatsapp') payload.phone = text;
-  if (payload.type === 'phone') payload.phone = text;
+  payload.destination =
+    (payload.type === 'whatsapp' || payload.type === 'phone')
+      ? normalizedPhone
+      : text;
+
+  if (['website','custom','inventory'].includes(payload.type)) payload.url = text;
+  if (payload.type === 'whatsapp' || payload.type === 'phone') payload.phone = normalizedPhone;
   if (payload.type === 'email') payload.email = text;
   if (payload.type === 'telegram') payload.username = text;
 
@@ -208,154 +146,260 @@ function applyDestination(payload, text) {
 
 function buildMetadata(payload = {}) {
   return {
-    source: payload.source || 'other',
+    purpose: payload.purpose || 'other',
+    source: payload.purpose || 'other',
     campaignName: payload.campaignName || '',
+    callToAction: payload.callToAction || '',
     trackingEnabled: payload.trackingEnabled !== false,
-    scanCountEnabled: payload.trackingEnabled !== false,
-    timeInsightsEnabled: payload.trackingEnabled !== false,
-    locationTrackingEnabled: payload.locationTrackingEnabled !== false,
-    attributionEnabled: payload.attributionEnabled !== false,
-    scanAlertsEnabled: Boolean(payload.scanAlertsEnabled),
-    alertChannel: payload.scanAlertsEnabled ? 'whatsapp' : 'none',
+    analytics: {
+      scanCount: true,
+      timeline: true,
+      country: true,
+      state: true,
+      city: true,
+      device: true,
+      browser: true,
+      referrer: true,
+      campaign: true,
+      affiliate: true,
+      conversion: true,
+      salesTracking: payload.purpose === 'sales_tracking',
+      securityTracking: payload.purpose === 'security_tracking',
+      geoTracking: payload.purpose === 'geo_tracking',
+      affiliateTracking: payload.purpose === 'affiliate_tracking',
+      partnerTracking: payload.purpose === 'partner_tracking'
+    },
+    scanAlertsEnabled: payload.alertChannels && !payload.alertChannels.includes('none'),
+    alertChannel: payload.alertChannel || 'none',
+    alertChannels: payload.alertChannels || ['none'],
+    alertDestination: payload.alertDestination || '',
+    alertDestinations: payload.alertDestinations || {},
     accessControl: {
-      enabled: Boolean(payload.accessControlEnabled),
-      mode: payload.accessControlMode || 'open',
-      passwordProtected: Boolean(payload.passwordProtected)
+      enabled: Boolean(payload.passwordProtected),
+      mode: payload.passwordProtected ? 'password' : 'open',
+      passwordProtected: Boolean(payload.passwordProtected),
+      passwordSalt: payload.passwordSalt || '',
+      passwordHash: payload.passwordHash || ''
     },
     design: {
+      mode: payload.designMode || 'tai_branded',
+      customizedPaid: Boolean(payload.customBrandPaid),
+      customBrandDetails: payload.customBrandDetails || '',
       branded: payload.branded !== false,
-      topText: payload.topText || '',
-      bottomText: payload.bottomText || '',
-      accent: payload.accent || '',
-      logoUrl: payload.logoUrl || ''
+      topText: payload.callToAction || '',
+      bottomText: payload.bottomText || 'Powered by TAI',
+      accent: payload.accent || ''
+    },
+    oneTimeQr: {
+      enabled: payload.purpose === 'one_time_qr' || Boolean(payload.otpExpiryMinutes),
+      expiryMinutes: payload.otpExpiryMinutes || null
     }
   };
 }
 
 async function startQrWizard(from) {
-  await setUserState(from, QR_STATE, { step: 'type', payload: {} }, 1800);
-  return { handled: true, message: questionFor('type', {}) };
+  await setUserState(from, QR_STATE, { step: 'purpose', payload: {} }, 1800);
+  return { handled: true, message: QUESTIONS.purpose({}) };
 }
 
 async function continueQrWizard({ user, from, message }) {
+  const text = clean(message);
   const state = await getUserState(from);
   if (!state || state.state !== QR_STATE) return null;
 
-  const text = clean(message);
-  let { step, payload } = unpackState(state);
-
-  if (/^(cancel|stop|exit)$/i.test(text)) {
+  if (/^(cancel|exit|stop)$/i.test(text)) {
     await deleteUserState(from);
-    return { handled: true, message: '❌ QR creation cancelled.' };
+    return { handled: true, message: '✅ Exited TAI QR Studio.\nSend TAITAI to open TAI Workspace.' };
   }
 
-  if (step === 'type') {
-    const type = optionValue(QR_TYPE_OPTIONS, text);
+  if (/^(home|menu|main menu|workspace|taitai)$/i.test(text)) {
+    await deleteUserState(from);
+    return { handled: true, message: 'Send TAITAI to open TAI Workspace.' };
+  }
 
-    if (!type) {
-      return { handled: true, message: qrTypeMenu() };
+  let { step, payload } = unpack(state);
+
+  if (/^back$/i.test(text)) {
+    const idx = FLOW.indexOf(step);
+    const prev = FLOW[Math.max(0, idx - 1)] || 'purpose';
+    await setUserState(from, QR_STATE, { step: prev, payload }, 1800);
+    return { handled: true, message: QUESTIONS[prev](payload) };
+  }
+
+  if (step === 'purpose') {
+    payload.purpose = optionValue(QR_PURPOSE_OPTIONS, text);
+    if (!payload.purpose) return { handled: true, message: qrPurposeMenu() };
+  } else if (step === 'type') {
+    payload.type = optionValue(QR_TYPE_OPTIONS, text);
+    if (!payload.type) return { handled: true, message: qrTypeMenu() };
+  } else if (step === 'destination') {
+    payload = applyDestination(payload, text);
+  } else if (step === 'campaign') {
+    payload.campaignName = isSkip(text) ? '' : text;
+  } else if (step === 'title') {
+    payload.title = isSkip(text) ? `${payload.purpose || payload.type} QR` : text;
+  } else if (step === 'cta') {
+    payload.callToAction = isSkip(text) ? 'Scan to connect' : text;
+    payload.topText = payload.callToAction;
+  } else if (step === 'tracking') {
+    payload.trackingEnabled = isYes(text);
+  } else if (step === 'alerts') {
+    const channels = optionValues(QR_ALERT_OPTIONS, text);
+    payload.alertChannels = channels.includes('none') || !channels.length ? ['none'] : channels.filter((x) => x !== 'none');
+    payload.alertDestinations = payload.alertDestinations || {};
+    payload.alertIndex = 0;
+    payload.alertChannel = payload.alertChannels[0] || 'none';
+    payload.currentAlertChannel = payload.alertChannel;
+  } else if (step === 'alertDestination') {
+    const ch = payload.currentAlertChannel || payload.alertChannel;
+    const value = /^me$/i.test(text) ? from : text;
+
+    if ((ch === 'whatsapp' || ch === 'sms') && !isInternationalPhone(value)) {
+      return { handled: true, message: 'Please send the number in international format, e.g. +2348023862081' };
     }
 
-    payload.type = type;
-  }
+    payload.alertDestinations = payload.alertDestinations || {};
+    payload.alertDestinations[ch] = value;
+    payload.alertIndex = Number(payload.alertIndex || 0) + 1;
 
-  else if (step === 'destination') {
-    payload = applyDestination(payload, text);
-  }
+    if (payload.alertChannels && payload.alertIndex < payload.alertChannels.length) {
+      payload.currentAlertChannel = payload.alertChannels[payload.alertIndex];
+      await setUserState(from, QR_STATE, { step: 'alertDestination', payload }, 1800);
+      return { handled: true, message: QUESTIONS.alertDestination(payload) };
+    }
 
-  else if (step === 'source') {
-    payload.source = optionValue(QR_SOURCE_OPTIONS, text) || 'other';
-  }
+    payload.alertChannel = payload.alertChannels?.join(',') || 'none';
+    delete payload.currentAlertChannel;
+  } else if (step === 'design') {
+    const n = norm(text);
+    payload.designMode = (n === '3' || n === 'custom' || n === 'customized') ? 'customized_paid' : ((n === '2' || n === 'plain') ? 'plain' : 'tai_branded');
+    payload.branded = payload.designMode !== 'plain';
+    payload.customBrandPaid = payload.designMode === 'customized_paid';
+  } else if (step === 'customBrand') {
+    payload.customBrandDetails = isSkip(text) ? '' : text;
+  } else if (step === 'access') {
+    const n = norm(text);
+    payload.passwordProtected = n === '2' || n === 'password' || n === 'protected' || n === 'passwordprotected';
+  } else if (step === 'password') {
+    if (text.length < 4) return { handled: true, message: 'Password is too short. Use at least 4 characters.' };
+    payload.passwordPlain = text;
+  } else if (step === 'confirmPassword') {
+    if (text !== payload.passwordPlain) return { handled: true, message: 'Passwords do not match. Enter the password again.' };
+    payload.passwordSalt = crypto.randomBytes(8).toString('hex');
+    payload.passwordHash = hashPassword(text, payload.passwordSalt);
+    delete payload.passwordPlain;
+  } else if (step === 'expiry') {
+    const n = norm(text);
+    payload.isPermanent = n === '2' || n === 'permanent';
+    payload.expiryLabel = '24 hours';
+    if (n === '2' || n === 'permanent') payload.expiryLabel = 'Permanent';
+    if (n === '3') { payload.expiryHours = 5 / 60; payload.expiryLabel = 'OTQR / 5 minutes'; }
+    if (n === '4') { payload.expiryHours = 15 / 60; payload.expiryLabel = 'OTQR / 15 minutes'; }
+    if (n === '5') { payload.expiryHours = 1; payload.expiryLabel = 'OTQR / 1 hour'; }
+    if (payload.expiryHours) payload.otpExpiryMinutes = Math.round(payload.expiryHours * 60);
 
-  else if (step === 'campaign') {
-    payload.campaignName = skip(text) ? '' : text;
-  }
+    const review = nextStep(step, payload);
+    await setUserState(from, QR_STATE, { step: review, payload }, 1800);
+    return { handled: true, message: QUESTIONS[review](payload) };
+  } else if (step === 'review') {
+    if (/^(re-edit|edit)\s+/i.test(text)) {
+      const target = norm(text.replace(/^(re-edit|edit)\s+/i, ''));
+      const map = { purpose:'purpose', type:'type', destination:'destination', campaign:'campaign', title:'title', cta:'cta', tracking:'tracking', alerts:'alerts', alert:'alerts', design:'design', access:'access', expiry:'expiry' };
+      const go = map[target];
+      if (!go) return { handled: true, message: QUESTIONS.review(payload) };
+      payload.returnToReview = true;
+      await setUserState(from, QR_STATE, { step: go, payload }, 1800);
+      return { handled: true, message: QUESTIONS[go](payload) };
+    }
+    if (!/^done$/i.test(text)) return { handled: true, message: QUESTIONS.review(payload) };
 
-  else if (step === 'title') {
-    payload.title = text || `${payload.campaignName || payload.source || payload.type} QR`;
-  }
-
-  else if (step === 'tracking') {
-    payload.trackingEnabled = !no(text);
-    payload.locationTrackingEnabled = payload.trackingEnabled;
-    payload.timeInsightsEnabled = payload.trackingEnabled;
-    payload.attributionEnabled = payload.trackingEnabled;
-  }
-
-  else if (step === 'alerts') {
-    payload.scanAlertsEnabled = yes(text);
-  }
-
-  else if (step === 'design') {
-    const n = normalizeChoice(text);
-    payload.branded = !(n === '2' || n === 'plain');
-  }
-
-  else if (step === 'access') {
-    const n = normalizeChoice(text);
-    payload.accessControlEnabled = n === '2' || n === 'password' || n === 'protected';
-    payload.accessControlMode = payload.accessControlEnabled ? 'password_stub' : 'open';
-    payload.passwordProtected = payload.accessControlEnabled;
-  }
-
-  else if (step === 'expiry') {
-    payload.isPermanent = /^permanent$/i.test(text);
     payload.dynamic = true;
-    payload.source = payload.source || 'whatsapp_qr_product';
     payload.metadata = buildMetadata(payload);
 
-    const result = await QR.create({ user, input: payload, channel: 'whatsapp' });
+    let result;
+    try {
+      result = await QR.create({ user, input: payload, channel: 'whatsapp' });
+    } catch (error) {
+      console.error('QR_STUDIO_CREATE_FAILED', {
+        message: error.message,
+        payload
+      });
+
+      return {
+        handled: true,
+        message:
+          '❌ QR creation failed before saving.\n\n' +
+          'Please send DONE again, or send CANCEL to exit.\n\n' +
+          'Error: ' + error.message
+      };
+    }
+
     await deleteUserState(from);
 
-    if (result.asset?.url) {
-      await sendWhatsAppImage(
-        from,
-        result.asset.url,
-        [
-          `✅ ${result.qr?.title || 'QR created'}`,
-          '',
-          `Code: ${result.code}`,
-          `Link: ${result.dynamicUrl || result.qr?.dynamic_url || ''}`,
-          `Source: ${payload.metadata.source}`,
-          `Tracking: ${payload.metadata.trackingEnabled ? 'ON' : 'OFF'}`,
-          `Alerts: ${payload.metadata.scanAlertsEnabled ? 'ON' : 'OFF'}`
-        ].join('\n')
-      );
+    console.log('QR_STUDIO_CREATE_RESULT', {
+      code: result.code,
+      hasQr: !!result.qr,
+      assetUrl: result.asset?.url || result.artifact?.url || null,
+      dynamicUrl: result.dynamicUrl
+    });
+
+    if (result.asset?.url || result.artifact?.url) {
+      const imageUrl = result.asset?.url || result.artifact?.url;
+      await sendWhatsAppImage(from, imageUrl, [
+        '✅ QR Created',
+        '',
+        `Purpose: ${payload.purpose}`,
+        `Destination: ${payload.destination}`,
+        `Campaign: ${payload.campaignName || '-'}`,
+        `Tracking: ${payload.metadata.trackingEnabled ? 'Enabled' : 'Disabled'}`,
+        `Alerts: ${payload.alertChannel || 'none'}`,
+        `Access: ${payload.passwordProtected ? 'Password protected' : 'Open'}`,
+        `Expires: ${result.expiresAt || 'Permanent'}`,
+        '',
+        '📷 Your QR PNG has been sent above.',
+        '',
+        'Commands:',
+        'DOWNLOAD QR ' + result.code,
+        'MY QR',
+        'QR STATS ' + result.code,
+        'CREATE QR',
+        'HOME'
+      ].join('\n'));
     }
 
     return {
       handled: true,
       message: [
-        '✅ QR created successfully.',
+        '✅ QR Studio finished.',
+        'Your QR PNG has been delivered above.',
         '',
-        `Code: ${result.code}`,
-        `Link: ${result.dynamicUrl || result.qr?.dynamic_url || ''}`,
-        `Expiry: ${result.expiresAt || 'Permanent'}`,
-        `Source: ${payload.metadata.source}`,
-        `Tracking: ${payload.metadata.trackingEnabled ? 'ON' : 'OFF'}`,
-        `Alerts: ${payload.metadata.scanAlertsEnabled ? 'ON' : 'OFF'}`
+        'Upgrade options:',
+        '• Remove TAI branding',
+        '• Customized branded QR',
+        '• Advanced analytics dashboard',
+        '• Password/security QR',
+        '• OTQR/expirable QR',
+        '',
+        'Send QR to create or manage more.'
       ].join('\n')
     };
   }
 
-  const next = nextStep(step);
-
-  if (next === 'done') {
-    await deleteUserState(from);
-    return { handled: true, message: 'QR session ended. Send QR to start again.' };
+  if (payload.returnToReview && !['access','password','confirmPassword','alerts','alertDestination'].includes(step)) {
+    delete payload.returnToReview;
+    await setUserState(from, QR_STATE, { step: 'review', payload }, 1800);
+    return { handled: true, message: QUESTIONS.review(payload) };
   }
 
-  await setUserState(from, QR_STATE, { step: next, payload }, 1800);
+  if (payload.returnToReview && step === 'confirmPassword') {
+    delete payload.returnToReview;
+    await setUserState(from, QR_STATE, { step: 'review', payload }, 1800);
+    return { handled: true, message: QUESTIONS.review(payload) };
+  }
 
-  return {
-    handled: true,
-    message: questionFor(next, payload)
-  };
+  const next = nextStep(step, payload);
+  await setUserState(from, QR_STATE, { step: next, payload }, 1800);
+  return { handled: true, message: QUESTIONS[next](payload) };
 }
 
-module.exports = {
-  CREATE_QR_FLOW,
-  startQrWizard,
-  continueQrWizard,
-  buildMetadata
-};
+module.exports = { startQrWizard, continueQrWizard, buildMetadata, hashPassword };

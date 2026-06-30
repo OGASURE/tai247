@@ -1,4 +1,5 @@
 const QR_STATE = 'qr_platform_wizard';
+const QR_MENU_STATE = 'qr_platform_menu';
 
 const QR_TYPES = Object.freeze({
   WHATSAPP: 'whatsapp',
@@ -39,11 +40,16 @@ function isQrCommand(text='') {
     return true;
   }
 
-  return /^(QR|QRCODE)\b/i.test(clean);
+  if (/^(QR|QRCODE)\b/i.test(clean)) return true;
+  if (/^(DOWNLOAD|EDIT|DELETE|PAUSE|ACTIVATE)\s+QR\b/i.test(clean)) return true;
+  if (/^QR\s+STATS\b/i.test(clean)) return true;
+
+  return false;
 }
 
 module.exports = {
   QR_STATE,
+  QR_MENU_STATE,
   QR_TYPES,
   QR_COMMANDS,
   isQrCommand
