@@ -15,6 +15,75 @@ async function showMenu(from) {
   return { handled: true, message: qrMainMenu() };
 }
 
+function fmt(obj = {}) {
+  return Object.entries(obj)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(', ') || '-';
+}
+
+function formatRichStats(s) {
+  const daily = Object.entries(s.timelineDaily || {})
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-7)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n') || '-';
+
+  const recent = (s.recentScans || [])
+    .slice(0, 5)
+    .map((x, i) =>
+      `${i + 1}. ${x.createdAt} • ${x.device}/${x.os}/${x.browser} • ${x.channel} • ${x.referer}`
+    )
+    .join('\n') || 'No scan timeline yet.';
+
+  return [
+    '📊 QR Analytics',
+    '',
+    `Code: ${s.code}`,
+    `Title: ${s.title || '-'}`,
+    `Purpose: ${s.purpose || '-'}`,
+    `Campaign: ${s.campaignName || '-'}`,
+    `CTA: ${s.callToAction || '-'}`,
+    `Destination: ${s.destinationUrl || '-'}`,
+    '',
+    'Performance',
+    `Total scans: ${s.scanCount}`,
+    `Unique visitors: ${s.uniqueScans}`,
+    `Malformed scans: ${s.malformedScans}`,
+    `First scan: ${s.firstScanAt || 'Never'}`,
+    `Last scan: ${s.lastScanAt || 'Never'}`,
+    `Expires: ${s.expiresAt || 'Permanent'}`,
+    '',
+    'Configuration',
+    `Status: ${s.status}`,
+    `Tracking: ${s.trackingEnabled ? 'ON' : 'OFF'}`,
+    `Alerts: ${s.alertChannel || 'none'}`,
+    `Access: ${s.accessMode || 'open'}`,
+    `Design: ${s.designMode || '-'}`,
+    `Brand: ${s.customBrandDetails || '-'}`,
+    '',
+    'Breakdown',
+    `Channels: ${fmt(s.byChannel)}`,
+    `Devices: ${fmt(s.byDevice)}`,
+    `OS: ${fmt(s.byOS)}`,
+    `Browsers: ${fmt(s.byBrowser)}`,
+    `Referrers: ${fmt(s.byReferrer)}`,
+    '',
+    'Daily timeline',
+    daily,
+    '',
+    'Recent scans',
+    recent,
+    '',
+    'Next:',
+    `DOWNLOAD QR ${s.code}`,
+    `EDIT QR ${s.code}`,
+    `QR STATS ${s.code}`,
+    'HOME'
+  ].join('\n');
+}
+
 async function handleQrProductRouter({ user, from, message }) {
   const text = String(message || '').trim();
   const upper = text.toUpperCase();
@@ -40,10 +109,12 @@ async function handleQrProductRouter({ user, from, message }) {
     if (text === '3') return { handled: true, message: 'Send: DOWNLOAD QR QR-CODE' };
     if (text === '4') return { handled: true, message: 'Send: EDIT QR QR-CODE' };
     if (text === '5') return { handled: true, message: 'Send: QR STATS QR-CODE' };
+
     if (text === '6') {
       await deleteUserState(from);
       return { handled: true, message: 'Send TAITAI to open TAI Workspace.' };
     }
+
     if (text === '7') {
       await deleteUserState(from);
       return { handled: true, message: '✅ Exited TAI QR Studio.' };
@@ -71,13 +142,15 @@ async function handleQrProductRouter({ user, from, message }) {
   if (/^DOWNLOAD QR/i.test(upper)) {
     const code = extractCode(text);
     if (!code) return { handled: true, message: 'Send the QR code like:\nDOWNLOAD QR QR-ABC12345' };
+
     const result = await QR.download({ code, user, branded: true });
     if (!result?.asset?.url) return { handled: true, message: 'QR not found or could not be downloaded.' };
+
     try {
       const sent = await sendWhatsAppImage(from, result.asset.url, `🔳 ${code}`);
       console.log('QR_DOWNLOAD_IMAGE_SENT', { code, url: result.asset.url, response: sent });
       await setUserState(from, QR_MENU_STATE, {}, 900);
-      return { handled: true, message: '✅ QR PNG sent above.\n\nIf it does not appear, open: ' + result.asset.url };
+      return { handled: true, message: '✅ QR PNG sent above.' };
     } catch (error) {
       console.error('QR_DOWNLOAD_IMAGE_FAILED', { code, url: result.asset.url, error: error.message });
       await setUserState(from, QR_MENU_STATE, {}, 900);
@@ -88,20 +161,12 @@ async function handleQrProductRouter({ user, from, message }) {
   if (/^QR STATS/i.test(upper)) {
     const code = extractCode(text);
     if (!code) return { handled: true, message: 'Send the QR code like:\nQR STATS QR-ABC12345' };
-    const s = await QR.stats({ code, user });
-    if (!s) return { handled: true, message: 'QR not found.' };
+
+    const stats = await QR.stats({ code, user });
+    if (!stats) return { handled: true, message: 'QR not found.' };
 
     await setUserState(from, QR_MENU_STATE, {}, 900);
-    return { handled: true, message: [
-      '📊 QR Stats',
-      '',
-      `Code: ${s.code}`,
-      `Title: ${s.title || '-'}`,
-      `Status: ${s.status}`,
-      `Scans: ${s.scanCount}`,
-      `Last scan: ${s.lastScanAt || 'Never'}`,
-      `Expires: ${s.expiresAt || 'Permanent'}`
-    ].join('\n') };
+    return { handled: true, message: formatRichStats(stats) };
   }
 
   if (/^PAUSE QR/i.test(upper)) {

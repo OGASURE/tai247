@@ -14,6 +14,7 @@ const {
 const { saveQrPng } = require('./qrAssets');
 const { saveArtifact } = require('../artifactService');
 const { getSettings } = require('./platformSettings');
+const { supabase } = require('../../config/database');
 
 function userIdOf(userOrId) {
   if (!userOrId) return null;
@@ -165,21 +166,148 @@ async function remove({ code, user = null } = {}) {
   return updateQRCodeByCode(code, { status: 'deleted' });
 }
 
+
+function detectDevice(userAgent = '') {
+  const ua = String(userAgent || '').toLowerCase();
+  if (!ua) return 'Unknown';
+  if (ua.includes('tablet') || ua.includes('ipad')) return 'Tablet';
+  if (ua.includes('mobile') || ua.includes('android') || ua.includes('iphone')) return 'Mobile';
+  return 'Desktop';
+}
+
+function detectOS(userAgent = '') {
+  const ua = String(userAgent || '').toLowerCase();
+  if (!ua) return 'Unknown';
+  if (ua.includes('android')) return 'Android';
+  if (ua.includes('iphone') || ua.includes('ipad')) return 'iOS';
+  if (ua.includes('windows')) return 'Windows';
+  if (ua.includes('mac os') || ua.includes('macintosh')) return 'macOS';
+  if (ua.includes('linux')) return 'Linux';
+  return 'Other';
+}
+
+function detectBrowser(userAgent = '') {
+  const ua = String(userAgent || '').toLowerCase();
+  if (!ua) return 'Unknown';
+  if (ua.includes('edg/')) return 'Edge';
+  if (ua.includes('opr/') || ua.includes('opera')) return 'Opera';
+  if (ua.includes('chrome/') && !ua.includes('edg/')) return 'Chrome';
+  if (ua.includes('safari/') && !ua.includes('chrome/')) return 'Safari';
+  if (ua.includes('firefox/')) return 'Firefox';
+  return 'Other';
+}
+
+function bucketDate(value, mode = 'day') {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return 'unknown';
+
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  const h = String(d.getUTCHours()).padStart(2, '0');
+
+  if (mode === 'hour') return `${y}-${m}-${day} ${h}:00`;
+  if (mode === 'month') return `${y}-${m}`;
+  if (mode === 'week') {
+    const copy = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate()));
+    const weekStart = new Date(copy);
+    weekStart.setUTCDate(copy.getUTCDate() - copy.getUTCDay());
+    return weekStart.toISOString().slice(0, 10);
+  }
+  return `${y}-${m}-${day}`;
+}
+
+function countBy(items, keyFn) {
+  const out = {};
+  for (const item of items || []) {
+    const k = keyFn(item) || '-';
+    out[k] = (out[k] || 0) + 1;
+  }
+  return out;
+}
+
+function topEntries(obj = {}, limit = 5) {
+  return Object.entries(obj)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([name, count]) => ({ name, count }));
+}
+
 async function stats({ code, user = null } = {}) {
   const qr = await get({ code, user });
   if (!qr) return null;
+
+  const { data: scans, error } = await supabase
+    .from('qr_scans')
+    .select('id, created_at, user_agent, ip_hash, referer, channel, metadata')
+    .eq('qr_code_id', qr.id)
+    .order('created_at', { ascending: false })
+    .limit(500);
+
+  if (error) throw new Error(`Failed to fetch QR scans: ${error.message}`);
+
+  const rows = scans || [];
+  const uniqueIps = new Set(rows.map(s => s.ip_hash).filter(Boolean));
+
+  const enriched = rows.map((scan) => ({
+    id: scan.id,
+    createdAt: scan.created_at,
+    channel: scan.channel || 'unknown',
+    referer: scan.referer || 'Direct',
+    device: detectDevice(scan.user_agent),
+    os: detectOS(scan.user_agent),
+    browser: detectBrowser(scan.user_agent),
+    malformed: !scan.user_agent || !scan.ip_hash,
+    metadata: scan.metadata || {}
+  }));
+
+  const input = qr.metadata?.original_input || {};
+  const meta = input.metadata || qr.metadata || {};
+  const access = meta.accessControl || {};
+  const design = meta.design || {};
+  const analytics = meta.analytics || {};
 
   return {
     code: qr.code,
     title: qr.title,
     status: qr.status,
-    scanCount: qr.scan_count || 0,
-    lastScanAt: qr.last_scan_at || null,
+    scanCount: qr.scan_count || rows.length || 0,
+    countedRows: rows.length,
+    uniqueScans: uniqueIps.size,
+    malformedScans: enriched.filter(s => s.malformed).length,
+    firstScanAt: rows.length ? rows[rows.length - 1].created_at : null,
+    lastScanAt: qr.last_scan_at || (rows[0]?.created_at || null),
     createdAt: qr.created_at,
     expiresAt: qr.expires_at,
     isPermanent: qr.is_permanent,
-    dynamicUrl: qr.dynamic_url,
-    destinationUrl: qr.destination_url
+    destinationUrl: qr.destination_url,
+
+    purpose: input.purpose || meta.purpose || qr.qr_type || '-',
+    campaignName: input.campaignName || meta.campaignName || '-',
+    callToAction: input.callToAction || meta.callToAction || '-',
+    trackingEnabled: meta.trackingEnabled !== false,
+    alertChannel: input.alertChannel || meta.alertChannel || 'none',
+    accessMode: access.mode || (input.passwordProtected ? 'password' : 'open'),
+    designMode: input.designMode || design.mode || '-',
+    customBrandDetails: input.customBrandDetails || design.customBrandDetails || '',
+    analyticsFlags: analytics,
+
+    byChannel: countBy(enriched, s => s.channel),
+    byDevice: countBy(enriched, s => s.device),
+    byOS: countBy(enriched, s => s.os),
+    byBrowser: countBy(enriched, s => s.browser),
+    byReferrer: countBy(enriched, s => s.referer),
+    timelineHourly: countBy(enriched, s => bucketDate(s.createdAt, 'hour')),
+    timelineDaily: countBy(enriched, s => bucketDate(s.createdAt, 'day')),
+    timelineWeekly: countBy(enriched, s => bucketDate(s.createdAt, 'week')),
+    timelineMonthly: countBy(enriched, s => bucketDate(s.createdAt, 'month')),
+
+    topChannels: topEntries(countBy(enriched, s => s.channel)),
+    topDevices: topEntries(countBy(enriched, s => s.device)),
+    topOS: topEntries(countBy(enriched, s => s.os)),
+    topBrowsers: topEntries(countBy(enriched, s => s.browser)),
+    topReferrers: topEntries(countBy(enriched, s => s.referer)),
+    recentScans: enriched.slice(0, 10)
   };
 }
 
