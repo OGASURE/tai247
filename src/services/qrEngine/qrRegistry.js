@@ -6,6 +6,7 @@ const {
   createQrPngBuffer,
   createBrandedQrPngBuffer
 } = require('./qrGenerator');
+const { dispatchScanEvent } = require('./events');
 const { saveArtifact } = require('../artifactService');
 const {
   createQRCodeRecord,
@@ -182,7 +183,7 @@ async function resolveQRCode({ code, req = null }) {
     };
   }
 
-  await recordQRScan({
+  const scanInput = {
     qrCodeId: qr.id,
     code: qr.code,
     userAgent: req?.headers?.['user-agent'] || null,
@@ -191,6 +192,22 @@ async function resolveQRCode({ code, req = null }) {
     channel: req?.query?.ch || qr.metadata?.channel || null,
     metadata: {
       query: req?.query || {}
+    }
+  };
+
+  await recordQRScan(scanInput).catch(() => null);
+
+  dispatchScanEvent({
+    type: 'qr.scan',
+    timestamp: new Date().toISOString(),
+    qr,
+    scan: scanInput,
+    request: {
+      method: req?.method || null,
+      path: req?.originalUrl || req?.url || null,
+      userAgent: scanInput.userAgent,
+      referer: scanInput.referer,
+      channel: scanInput.channel
     }
   }).catch(() => null);
 
