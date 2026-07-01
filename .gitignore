@@ -67,3 +67,7 @@ scripts/test-*.js
 uploads/
 tmp/
 backups/\n# Generated QR platform artifacts\npublic/qrcodes/*.png\n@google/\n
+# TAI generated/runtime files
+backups/
+public/qrcodes/
+@google/
