@@ -226,6 +226,40 @@ function countBy(items, keyFn) {
   return out;
 }
 
+
+async function growthLocationSummary(code) {
+  const { data, error } = await supabase
+    .from('growth_events')
+    .select('country,region,city,location_accuracy,geo_provider')
+    .eq('qr_code', code)
+    .order('created_at', { ascending: false })
+    .limit(500);
+
+  if (error || !data?.length) {
+    return {
+      countries: {},
+      regions: {},
+      cities: {},
+      accuracy: null,
+      provider: null
+    };
+  }
+
+  const count = (field) => data.reduce((acc, row) => {
+    const key = row[field];
+    if (key) acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+
+  return {
+    countries: count('country'),
+    regions: count('region'),
+    cities: count('city'),
+    accuracy: data.find(r => r.location_accuracy)?.location_accuracy || 'ip_approx',
+    provider: data.find(r => r.geo_provider)?.geo_provider || null
+  };
+}
+
 function topEntries(obj = {}, limit = 5) {
   return Object.entries(obj)
     .sort((a, b) => b[1] - a[1])
@@ -267,6 +301,8 @@ async function stats({ code, user = null } = {}) {
   const design = meta.design || {};
   const analytics = meta.analytics || {};
 
+  const locationSummary = await growthLocationSummary(qr.code);
+
   return {
     code: qr.code,
     title: qr.title,
@@ -307,6 +343,7 @@ async function stats({ code, user = null } = {}) {
     topOS: topEntries(countBy(enriched, s => s.os)),
     topBrowsers: topEntries(countBy(enriched, s => s.browser)),
     topReferrers: topEntries(countBy(enriched, s => s.referer)),
+    locationSummary,
     recentScans: enriched.slice(0, 10)
   };
 }
@@ -316,7 +353,7 @@ async function download({ code, user = null, branded = true } = {}) {
   if (!qr) return null;
 
   const settings = await getSettings();
-  const url = qr.dynamic_url || qr.destination_url;
+  const url = qr.payload || qr.dynamic_url || qr.destination_url;
 
   const buffer = branded
     ? await createBrandedQrPngBuffer(url, {

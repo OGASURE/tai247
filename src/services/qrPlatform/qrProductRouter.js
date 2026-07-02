@@ -23,6 +23,26 @@ function fmt(obj = {}) {
     .join(', ') || '-';
 }
 
+
+function formatLocationSummary(location = {}) {
+  if (!location || !Object.keys(location.countries || {}).length) {
+    return ['Location', 'No location intelligence yet.'].join('\n');
+  }
+
+  const accuracy =
+    location.accuracy === 'ip_approx_reverse' || location.accuracy === 'ip_approx'
+      ? 'Approximate IP location'
+      : (location.accuracy || 'Approximate');
+
+  return [
+    'Location',
+    `Countries: ${fmt(location.countries)}`,
+    `Regions: ${fmt(location.regions)}`,
+    `Cities: ${fmt(location.cities)}`,
+    `Accuracy: ${accuracy}`
+  ].join('\n');
+}
+
 function formatRichStats(s) {
   const daily = Object.entries(s.timelineDaily || {})
     .sort((a, b) => a[0].localeCompare(b[0]))
@@ -69,6 +89,8 @@ function formatRichStats(s) {
     `OS: ${fmt(s.byOS)}`,
     `Browsers: ${fmt(s.byBrowser)}`,
     `Referrers: ${fmt(s.byReferrer)}`,
+    '',
+    formatLocationSummary(s.locationSummary),
     '',
     'Daily timeline',
     daily,

@@ -10,7 +10,12 @@ function normalizePhone(value = '', defaultCountryCode = '234') {
 
   let n = raw.replace(/\D/g, '');
   if (n.startsWith('0')) n = defaultCountryCode + n.slice(1);
-  return n || null;
+
+  // E.164 practical range without plus sign.
+  // Prevent invalid WhatsApp links like https://wa.me/1
+  if (!/^\d{8,15}$/.test(n)) return null;
+
+  return n;
 }
 
 function normalizeWebsiteUrl(url = '') {
@@ -29,10 +34,19 @@ function randomQrCode(prefix = 'QR') {
   return `${prefix}-${token}`;
 }
 
-function createWhatsAppLink({ phone, message = '', defaultCountryCode = '234' }) {
+function createWhatsAppLink({ phone, message = '', prefilledMessage = '', callToAction = '', title = '', campaignName = '', code = '', defaultCountryCode = '234' }) {
   const n = normalizePhone(phone, defaultCountryCode);
   if (!n) throw new Error('Invalid WhatsApp number');
-  return `https://wa.me/${n}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+
+  const text =
+    prefilledMessage ||
+    message ||
+    callToAction ||
+    (title ? `Hello, I scanned your QR code: ${title}. I would like to know more.` : '') ||
+    (campaignName ? `Hello, I scanned your QR code for ${campaignName}. I would like to know more.` : '') ||
+    (code ? `Hello, I scanned your QR code ${code}. I would like to know more.` : '');
+
+  return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
 function createTelegramLink({ username, message = '' }) {

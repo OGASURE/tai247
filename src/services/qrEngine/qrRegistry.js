@@ -24,6 +24,30 @@ function ipHash(ip = '') {
   return crypto.createHash('sha256').update(String(ip || '')).digest('hex').slice(0, 32);
 }
 
+function randomShortAlias(length = 5) {
+  const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
+}
+
+function clientIp(req = {}) {
+  const h = req?.headers || {};
+
+  const cf = String(h['cf-connecting-ip'] || '').trim();
+  if (cf) return cf;
+
+  const real = String(h['x-real-ip'] || '').trim();
+  if (real) return real;
+
+  const forwarded = String(h['x-forwarded-for'] || '').split(',')[0].trim();
+  if (forwarded) return forwarded;
+
+  return req?.ip || req?.connection?.remoteAddress || '';
+}
+
 
 function normalizeRedirectUrl(value = '') {
   let raw = String(value || '').trim();
@@ -107,6 +131,7 @@ function expiryDate(hours) {
 
 async function createRegisteredQR({ user, input = {}, businessProfileId = null, channel = 'whatsapp' }) {
   const code = input.code || randomQrCode('QR');
+  const shortAlias = String(input.shortAlias || randomShortAlias()).toLowerCase();
   const isDynamic = input.isDynamic !== false;
   const isPermanent = !!input.isPermanent;
 
@@ -129,9 +154,27 @@ async function createRegisteredQR({ user, input = {}, businessProfileId = null, 
     metadata: {
       channel,
       source: input.source || 'qr_engine',
+      short_alias: shortAlias,
+      short_url: `${publicBaseUrl()}/q/${shortAlias}`,
       original_input: input
     }
   });
+
+  {
+    const { supabase } = require('../../config/database');
+    await supabase
+      .from('qr_codes')
+      .update({
+        short_alias: shortAlias,
+        metadata: {
+          ...(qrRecord.metadata || {}),
+          short_alias: shortAlias,
+          short_url: `${publicBaseUrl()}/q/${shortAlias}`
+        },
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', qrRecord.id);
+  }
 
   const buffer = input.branded
     ? await createBrandedQrPngBuffer(dynamicUrl, {
@@ -155,12 +198,29 @@ async function createRegisteredQR({ user, input = {}, businessProfileId = null, 
     qr: qrRecord,
     artifact,
     dynamicUrl,
+    shortAlias,
+    shortUrl: `${publicBaseUrl()}/q/${shortAlias}`,
     destinationUrl: finalDestination
   };
 }
 
+async function getQRCodeByCodeOrAlias(value) {
+  const { supabase } = require('../../config/database');
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+
+  const { data, error } = await supabase
+    .from('qr_codes')
+    .select('*')
+    .or(`code.eq.${raw.toUpperCase()},short_alias.eq.${raw.toLowerCase()}`)
+    .maybeSingle();
+
+  if (error) return null;
+  return data || null;
+}
+
 async function resolveQRCode({ code, req = null }) {
-  const qr = await getQRCodeByCode(code);
+  const qr = await getQRCodeByCodeOrAlias(code);
   if (!qr) return { found: false, status: 'not_found' };
 
   const now = Date.now();
@@ -183,11 +243,14 @@ async function resolveQRCode({ code, req = null }) {
     };
   }
 
+  const rawIp = clientIp(req);
+
   const scanInput = {
     qrCodeId: qr.id,
     code: qr.code,
     userAgent: req?.headers?.['user-agent'] || null,
-    ipHash: ipHash(req?.ip || req?.connection?.remoteAddress || ''),
+    ipAddress: rawIp,
+    ipHash: ipHash(rawIp),
     referer: req?.headers?.referer || null,
     channel: req?.query?.ch || qr.metadata?.channel || null,
     metadata: {
@@ -195,7 +258,23 @@ async function resolveQRCode({ code, req = null }) {
     }
   };
 
-  await recordQRScan(scanInput).catch(() => null);
+  console.log('QR_SCAN_BEFORE_RECORD', {
+    code: qr.code,
+    ipAddress: scanInput.ipAddress,
+    ipHash: scanInput.ipHash,
+    cfConnectingIp: req?.headers?.['cf-connecting-ip'] || null,
+    xForwardedFor: req?.headers?.['x-forwarded-for'] || null,
+    xRealIp: req?.headers?.['x-real-ip'] || null,
+    channel: scanInput.channel,
+    referer: scanInput.referer,
+    ua: scanInput.userAgent
+  });
+
+  await recordQRScan(scanInput)
+    .then(() => console.log('QR_SCAN_AFTER_RECORD', { code: qr.code }))
+    .catch((error) => console.error('QR_SCAN_RECORD_FAILED', { code: qr.code, error: error.message }));
+
+  console.log('QR_SCAN_BEFORE_DISPATCH', { code: qr.code });
 
   dispatchScanEvent({
     type: 'qr.scan',
@@ -209,7 +288,9 @@ async function resolveQRCode({ code, req = null }) {
       referer: scanInput.referer,
       channel: scanInput.channel
     }
-  }).catch(() => null);
+  })
+    .then((results) => console.log('QR_SCAN_AFTER_DISPATCH', { code: qr.code, results }))
+    .catch((error) => console.error('QR_SCAN_DISPATCH_FAILED', { code: qr.code, error: error.message }));
 
   return {
     found: true,
@@ -226,6 +307,7 @@ module.exports = {
   createRegisteredQR,
   resolveQRCode,
   getQRCodeByCode,
+  getQRCodeByCodeOrAlias,
   getUserQRCodes,
   updateQRCodeByCode
 };

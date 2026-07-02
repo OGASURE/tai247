@@ -140,6 +140,13 @@ function applyDestination(payload, text) {
 
   if (['website','custom','inventory'].includes(payload.type)) payload.url = text;
   if (payload.type === 'whatsapp' || payload.type === 'phone') payload.phone = normalizedPhone;
+
+  if (payload.type === 'whatsapp' && !payload.prefilledMessage) {
+    payload.prefilledMessage =
+      payload.callToAction ||
+      payload.metadata?.callToAction ||
+      (payload.title ? `Hello, I scanned your QR code: ${payload.title}. I would like to know more.` : '');
+  }
   if (payload.type === 'email') payload.email = text;
   if (payload.type === 'telegram') payload.username = text;
 
@@ -176,6 +183,22 @@ function buildMetadata(payload = {}) {
     alertChannels: payload.alertChannels || ['none'],
     alertDestination: payload.alertDestination || '',
     alertDestinations: payload.alertDestinations || {},
+
+    // Alert Engine metadata defaults
+    alertCooldownSeconds: Number(payload.alertCooldownSeconds || 30),
+    alertOnlyFirstScan: Boolean(payload.alertOnlyFirstScan || false),
+    alertLanguage: payload.alertLanguage || 'en',
+    alertTemplate: payload.alertTemplate || null,
+    alertMuteUntil: payload.alertMuteUntil || null,
+    alertGroup: payload.alertGroup || payload.campaignName || null,
+
+    // Future alert channels
+    alertWebhookUrl: payload.alertWebhookUrl || null,
+    alertWebhookEnabled: Boolean(payload.alertWebhookEnabled || false),
+    alertSmsEnabled: Boolean(payload.alertSmsEnabled || false),
+    alertSmsNumber: payload.alertSmsNumber || null,
+    alertEmailTemplate: payload.alertEmailTemplate || null,
+
     accessControl: {
       enabled: Boolean(payload.passwordProtected),
       mode: payload.passwordProtected ? 'password' : 'open',
@@ -316,6 +339,15 @@ async function continueQrWizard({ user, from, message }) {
     if (!/^done$/i.test(text)) return { handled: true, message: QUESTIONS.review(payload) };
 
     payload.dynamic = true;
+
+    if (payload.type === 'whatsapp') {
+      payload.prefilledMessage =
+        payload.prefilledMessage ||
+        payload.callToAction ||
+        payload.metadata?.callToAction ||
+        (payload.title ? `Hello, I scanned your QR code: ${payload.title}. I would like to know more.` : '');
+    }
+
     payload.metadata = buildMetadata(payload);
 
     let result;

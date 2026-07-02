@@ -1,6 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
-const { resolveQRCode, getQRCodeByCode } = require('../services/qrEngine/qrRegistry');
+const { resolveQRCode, getQRCodeByCodeOrAlias } = require('../services/qrEngine/qrRegistry');
 
 const router = express.Router();
 
@@ -27,7 +27,7 @@ ${error ? `<p style="color:red">${error}</p>` : ''}
 router.get('/:code', async (req, res) => {
   try {
     const code = req.params.code;
-    const qr = await getQRCodeByCode(code);
+    const qr = await getQRCodeByCodeOrAlias(code);
 
     if (!qr) return res.status(404).send('QR code not found.');
 

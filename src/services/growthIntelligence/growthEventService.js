@@ -3,6 +3,8 @@ const logger = require('../../utils/logger');
 const { supabase } = require('../../config/database');
 const { getGrowthSettings } = require('./growthConfig');
 const { enrichScanEvent } = require('./scanEnrichment');
+const { enrichGeoFromIp } = require('./ipGeoService');
+const { reverseGeocode } = require('./reverseGeoService');
 
 function pick(...values) {
   return values.find(v => v !== undefined && v !== null && String(v).trim() !== '');
@@ -36,6 +38,27 @@ async function buildGrowthEventFromQrScan(event = {}) {
   const input = qr.metadata?.original_input || {};
   const meta = input.metadata || {};
   const query = scan.metadata?.query || {};
+
+  const geo = await enrichGeoFromIp({
+    ip: scan.ipAddress,
+    ipHash: scan.ipHash,
+    settings: settings.geo || {}
+  });
+
+  if (geo) {
+    scan.metadata = {
+      ...(scan.metadata || {}),
+      geo
+    };
+  }
+
+  const reverseGeo = geo
+    ? await reverseGeocode({
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        settings: settings.geo?.reverseGeocode || {}
+      })
+    : null;
 
   const occurredAt = event.timestamp || new Date().toISOString();
   const ua = scan.userAgent || req.userAgent || '';
@@ -76,6 +99,19 @@ async function buildGrowthEventFromQrScan(event = {}) {
     region: enrichment.region,
     city: enrichment.city,
     timezone: enrichment.timezone,
+    latitude: geo?.latitude || null,
+    longitude: geo?.longitude || null,
+    isp: geo?.isp || null,
+    org: geo?.org || null,
+    geo_provider: geo?.provider || null,
+    street_address: reverseGeo?.street_address || null,
+    street: reverseGeo?.street || null,
+    district: reverseGeo?.district || null,
+    postal_code: reverseGeo?.postal_code || null,
+    landmark: reverseGeo?.landmark || null,
+    formatted_address: reverseGeo?.formatted_address || null,
+    location_accuracy: reverseGeo?.location_accuracy || null,
+    reverse_geocode_provider: reverseGeo?.provider || null,
 
     qr_code_id: qr.id || null,
     qr_code: qr.code || scan.code || null,
