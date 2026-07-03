@@ -1,6 +1,7 @@
 module.exports = {
   organization: require('./organizationEngine'),
   workflow: require('./workflowEngine'),
+  taskAssignments: require('./taskAssignmentEngine'),
   permissions: require('./permissionEngine'),
   context: require('./contextEngine'),
   authorization: require('./authorizationEngine'),
