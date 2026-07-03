@@ -5,6 +5,7 @@ module.exports = {
   context: require('./contextEngine'),
   authorization: require('./authorizationEngine'),
   productAccess: require('./productAccessEngine'),
+  sessions: require('./sessionEngine'),
   activity: require('./activityEngine'),
   notifications: require('./notificationEngine'),
   approvals: require('./approvalEngine')
