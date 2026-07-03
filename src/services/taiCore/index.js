@@ -1,0 +1,8 @@
+module.exports = {
+  organization: require('./organizationEngine'),
+  workflow: require('./workflowEngine'),
+  permissions: require('./permissionEngine'),
+  activity: require('./activityEngine'),
+  notifications: require('./notificationEngine'),
+  approvals: require('./approvalEngine')
+};
