@@ -11,5 +11,6 @@ module.exports = {
   audit: require('./auditEngine'),
   notifications: require('./notificationEngine'),
   approvals: require('./approvalEngine'),
-  apiKeys: require('./apiKeyEngine')
+  apiKeys: require('./apiKeyEngine'),
+  crypto: require('./cryptoEngine')
 };
