@@ -8,6 +8,7 @@ module.exports = {
   productAccess: require('./productAccessEngine'),
   sessions: require('./sessionEngine'),
   activity: require('./activityEngine'),
+  audit: require('./auditEngine'),
   notifications: require('./notificationEngine'),
   approvals: require('./approvalEngine')
 };
