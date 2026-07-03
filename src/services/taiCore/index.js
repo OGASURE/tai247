@@ -10,5 +10,6 @@ module.exports = {
   activity: require('./activityEngine'),
   audit: require('./auditEngine'),
   notifications: require('./notificationEngine'),
-  approvals: require('./approvalEngine')
+  approvals: require('./approvalEngine'),
+  apiKeys: require('./apiKeyEngine')
 };
