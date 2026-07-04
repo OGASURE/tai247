@@ -20,5 +20,6 @@ module.exports = {
   secretRotation: require('./secretRotationEngine'),
   credentialHealth: require('./credentialHealthEngine'),
   secretUsage: require('./secretUsageTelemetryEngine'),
-  secretVersions: require('./secretVersionHistoryEngine')
+  secretVersions: require('./secretVersionHistoryEngine'),
+  secretLockdown: require('./secretLockdownEngine')
 };
