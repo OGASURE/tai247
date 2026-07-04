@@ -27,5 +27,6 @@ module.exports = {
   secretFailover: require('./secretFailoverEngine'),
   secretAutoRotation: require('./secretAutoRotationEngine'),
   secretCompliance: require('./secretComplianceEngine'),
-  secretRisk: require('./secretRiskIntelligenceEngine')
+  secretRisk: require('./secretRiskIntelligenceEngine'),
+  secretIncidents: require('./secretIncidentEngine')
 };
