@@ -13,5 +13,6 @@ module.exports = {
   approvals: require('./approvalEngine'),
   apiKeys: require('./apiKeyEngine'),
   crypto: require('./cryptoEngine'),
-  secretVault: require('./secretVaultEngine')
+  secretVault: require('./secretVaultEngine'),
+  secretResolver: require('./secretResolverEngine')
 };
