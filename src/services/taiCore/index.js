@@ -34,5 +34,6 @@ module.exports = {
   secretAutomation: require('./secretAutomationWorkflowEngine'),
   secretAiDecision: require('./secretAiDecisionEngine'),
   aiProviders: require('./aiProviderNeutralityEngine'),
-  copilotKernel: require('./copilotKernelEngine')
+  copilotKernel: require('./copilotKernelEngine'),
+  secretCopilot: require('./secretIntelligenceCopilotEngine')
 };
