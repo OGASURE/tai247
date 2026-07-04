@@ -21,5 +21,6 @@ module.exports = {
   credentialHealth: require('./credentialHealthEngine'),
   secretUsage: require('./secretUsageTelemetryEngine'),
   secretVersions: require('./secretVersionHistoryEngine'),
-  secretLockdown: require('./secretLockdownEngine')
+  secretLockdown: require('./secretLockdownEngine'),
+  secretDependencies: require('./secretDependencyGraphEngine')
 };
