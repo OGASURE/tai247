@@ -24,5 +24,6 @@ module.exports = {
   secretLockdown: require('./secretLockdownEngine'),
   secretDependencies: require('./secretDependencyGraphEngine'),
   secretProviders: require('./secretProviderAdapterEngine'),
-  secretFailover: require('./secretFailoverEngine')
+  secretFailover: require('./secretFailoverEngine'),
+  secretAutoRotation: require('./secretAutoRotationEngine')
 };
