@@ -31,5 +31,6 @@ module.exports = {
   secretIncidents: require('./secretIncidentEngine'),
   secretDashboard: require('./secretOperationsDashboardEngine'),
   secretGovernance: require('./secretGovernanceEngine'),
-  secretAutomation: require('./secretAutomationWorkflowEngine')
+  secretAutomation: require('./secretAutomationWorkflowEngine'),
+  secretAiDecision: require('./secretAiDecisionEngine')
 };
