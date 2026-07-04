@@ -22,5 +22,6 @@ module.exports = {
   secretUsage: require('./secretUsageTelemetryEngine'),
   secretVersions: require('./secretVersionHistoryEngine'),
   secretLockdown: require('./secretLockdownEngine'),
-  secretDependencies: require('./secretDependencyGraphEngine')
+  secretDependencies: require('./secretDependencyGraphEngine'),
+  secretProviders: require('./secretProviderAdapterEngine')
 };
