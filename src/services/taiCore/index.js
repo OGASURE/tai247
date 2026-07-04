@@ -23,5 +23,6 @@ module.exports = {
   secretVersions: require('./secretVersionHistoryEngine'),
   secretLockdown: require('./secretLockdownEngine'),
   secretDependencies: require('./secretDependencyGraphEngine'),
-  secretProviders: require('./secretProviderAdapterEngine')
+  secretProviders: require('./secretProviderAdapterEngine'),
+  secretFailover: require('./secretFailoverEngine')
 };
