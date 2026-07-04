@@ -12,5 +12,6 @@ module.exports = {
   notifications: require('./notificationEngine'),
   approvals: require('./approvalEngine'),
   apiKeys: require('./apiKeyEngine'),
-  crypto: require('./cryptoEngine')
+  crypto: require('./cryptoEngine'),
+  secretVault: require('./secretVaultEngine')
 };
