@@ -15,5 +15,6 @@ module.exports = {
   crypto: require('./cryptoEngine'),
   secretVault: require('./secretVaultEngine'),
   secretResolver: require('./secretResolverEngine'),
-  secretImport: require('./secretImportEngine')
+  secretImport: require('./secretImportEngine'),
+  secretAccess: require('./secretAccessPolicyEngine')
 };
