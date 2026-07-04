@@ -17,5 +17,6 @@ module.exports = {
   secretResolver: require('./secretResolverEngine'),
   secretImport: require('./secretImportEngine'),
   secretAccess: require('./secretAccessPolicyEngine'),
-  secretRotation: require('./secretRotationEngine')
+  secretRotation: require('./secretRotationEngine'),
+  credentialHealth: require('./credentialHealthEngine')
 };
