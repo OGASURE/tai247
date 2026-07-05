@@ -56,5 +56,6 @@ module.exports = {
   secretObservability: require('./secretIntelligenceObservabilityEngine'),
   secretEvolution: require('./secretIntelligenceEvolutionEngine'),
   secretState: require('./secretIntelligenceStateEngine'),
-  secretKnowledgeGraph: require('./secretIntelligenceKnowledgeGraphEngine')
+  secretKnowledgeGraph: require('./secretIntelligenceKnowledgeGraphEngine'),
+  secretSimulationLab: require('./secretIntelligenceSimulationLabEngine')
 };
