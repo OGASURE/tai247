@@ -37,5 +37,6 @@ module.exports = {
   copilotKernel: require('./copilotKernelEngine'),
   secretCopilot: require('./secretIntelligenceCopilotEngine'),
   secretMemory: require('./secretIntelligenceMemoryEngine'),
-  secretReasoning: require('./secretIntelligenceReasoningEngine')
+  secretReasoning: require('./secretIntelligenceReasoningEngine'),
+  secretPolicy: require('./secretIntelligencePolicyEngine')
 };
