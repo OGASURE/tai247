@@ -1,0 +1,1214 @@
+[
+  {
+    "id": "risk_explanation_1783265415605_v43xgn7p",
+    "createdAt": "2026-07-05T15:30:15.605Z",
+    "generatedAt": "2026-07-05T15:30:15.605Z",
+    "type": "risk",
+    "audience": "operator",
+    "title": "Secret Intelligence Risk Explanation",
+    "question": "Why did the scenario receive this risk level?",
+    "answer": "The scenario is classified as safe with a risk score of 0.",
+    "evidence": {
+      "scenario": {
+        "id": "scenario_1783265415119_9fmbvx1g",
+        "name": "Explainability Risk Scenario",
+        "type": "workflow",
+        "description": null,
+        "assumptions": [],
+        "variables": {},
+        "faultInjection": [],
+        "expectedOutcome": null,
+        "createdAt": "2026-07-05T15:30:15.119Z",
+        "updatedAt": "2026-07-05T15:30:15.119Z",
+        "metadata": {}
+      },
+      "riskScore": 0,
+      "outcome": "safe",
+      "drivers": [
+        "No major risk driver detected."
+      ]
+    },
+    "confidence": 0.82
+  },
+  {
+    "id": "recommendation_explanation_1783265415119_2jh3ha18",
+    "createdAt": "2026-07-05T15:30:15.119Z",
+    "generatedAt": "2026-07-05T15:30:15.119Z",
+    "type": "recommendation",
+    "audience": "executive",
+    "title": "Secret Intelligence Evolution Recommendation Explanation",
+    "question": "Why is this the next recommended module?",
+    "answer": "36G-F2-W21 — Secret Intelligence State & Runtime Context Engine is recommended because Central runtime state and context memory.",
+    "evidence": {
+      "selected": {
+        "module": "36G-F2-W21 — Secret Intelligence State & Runtime Context Engine",
+        "exportKey": "secretState",
+        "priority": "high",
+        "reason": "Central runtime state and context memory."
+      },
+      "maturity": 100,
+      "technicalDebt": 0,
+      "recommendationCount": 5
+    },
+    "confidence": 0.88
+  },
+  {
+    "id": "module_explanation_1783265414667_7c3irosp",
+    "createdAt": "2026-07-05T15:30:14.667Z",
+    "generatedAt": "2026-07-05T15:30:14.667Z",
+    "type": "module",
+    "audience": "developer",
+    "title": "Secret Intelligence Module Explanation",
+    "question": "What does secretWorkflow do and how is it connected?",
+    "answer": "secretWorkflow is represented in the knowledge graph with 23 relationship(s) and 10 related capability match(es).",
+    "evidence": {
+      "node": {
+        "id": "module:secretWorkflow",
+        "type": "module",
+        "key": "secretWorkflow",
+        "label": "W15 w15-workflow-orchestrator",
+        "metadata": {
+          "id": "w15-workflow-orchestrator",
+          "slot": "W15",
+          "exportKey": "secretWorkflow",
+          "engineDir": "secretIntelligenceWorkflowOrchestratorEngine",
+          "installer": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "gitTag": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "category": "workflow",
+          "dependencies": [
+            "secretActions",
+            "secretExecutive",
+            "secretPrediction",
+            "secretOptimization",
+            "secretPlanning"
+          ],
+          "version": "1.0.0",
+          "status": "registered",
+          "productionReady": true,
+          "paths": {
+            "engine": "/home/oga/tai247/src/services/taiCore/secretIntelligenceWorkflowOrchestratorEngine",
+            "installer": "/home/oga/tai247/scripts/installers/36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh"
+          },
+          "exists": {
+            "engine": true,
+            "index": true,
+            "installer": true,
+            "coreExport": true
+          },
+          "exports": [
+            "engine",
+            "version",
+            "initialized",
+            "WORKFLOW_MODES",
+            "WORKFLOW_STATUS",
+            "resolveWorkflowMode",
+            "collectWorkflowContext",
+            "runWorkflow",
+            "routeIntent",
+            "runOperationalCycle",
+            "recordWorkflow",
+            "listWorkflowHistory",
+            "workflowDashboard",
+            "workflowReport"
+          ],
+          "coreExport": {
+            "exportKey": "secretWorkflow",
+            "requirePath": "secretIntelligenceWorkflowOrchestratorEngine"
+          },
+          "registeredAt": "2026-07-05T15:30:14.640Z"
+        },
+        "createdAt": "2026-07-05T15:30:11.986Z",
+        "updatedAt": "2026-07-05T15:30:14.660Z"
+      },
+      "relationships": 23,
+      "neighbors": [
+        {
+          "id": "export:secretWorkflow",
+          "type": "export",
+          "key": "secretWorkflow",
+          "label": "secretWorkflow",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "installer:36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "type": "installer",
+          "key": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "label": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "tag:tai-secret-intelligence-workflow-orchestrator-v1",
+          "type": "tag",
+          "key": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "label": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.engine",
+          "type": "capability",
+          "key": "secretWorkflow.engine",
+          "label": "engine",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.version",
+          "type": "capability",
+          "key": "secretWorkflow.version",
+          "label": "version",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.initialized",
+          "type": "capability",
+          "key": "secretWorkflow.initialized",
+          "label": "initialized",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_MODES",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_MODES",
+          "label": "WORKFLOW_MODES",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_STATUS",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_STATUS",
+          "label": "WORKFLOW_STATUS",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.resolveWorkflowMode",
+          "type": "capability",
+          "key": "secretWorkflow.resolveWorkflowMode",
+          "label": "resolveWorkflowMode",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.661Z"
+        },
+        {
+          "id": "capability:secretWorkflow.collectWorkflowContext",
+          "type": "capability",
+          "key": "secretWorkflow.collectWorkflowContext",
+          "label": "collectWorkflowContext",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.661Z"
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "capability:secretPlanning.executePlannedWorkflow",
+          "type": "capability",
+          "key": "secretPlanning.executePlannedWorkflow",
+          "label": "executePlannedWorkflow",
+          "metadata": {
+            "moduleId": "w7-planning",
+            "exportKey": "secretPlanning"
+          },
+          "createdAt": "2026-07-05T15:30:11.978Z",
+          "updatedAt": "2026-07-05T15:30:14.654Z"
+        },
+        {
+          "id": "capability:secretWorkflow.engine",
+          "type": "capability",
+          "key": "secretWorkflow.engine",
+          "label": "engine",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.version",
+          "type": "capability",
+          "key": "secretWorkflow.version",
+          "label": "version",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.initialized",
+          "type": "capability",
+          "key": "secretWorkflow.initialized",
+          "label": "initialized",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_MODES",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_MODES",
+          "label": "WORKFLOW_MODES",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_STATUS",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_STATUS",
+          "label": "WORKFLOW_STATUS",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.660Z"
+        },
+        {
+          "id": "capability:secretWorkflow.resolveWorkflowMode",
+          "type": "capability",
+          "key": "secretWorkflow.resolveWorkflowMode",
+          "label": "resolveWorkflowMode",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.661Z"
+        },
+        {
+          "id": "capability:secretWorkflow.collectWorkflowContext",
+          "type": "capability",
+          "key": "secretWorkflow.collectWorkflowContext",
+          "label": "collectWorkflowContext",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.661Z"
+        },
+        {
+          "id": "capability:secretWorkflow.runWorkflow",
+          "type": "capability",
+          "key": "secretWorkflow.runWorkflow",
+          "label": "runWorkflow",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.661Z"
+        },
+        {
+          "id": "capability:secretWorkflow.routeIntent",
+          "type": "capability",
+          "key": "secretWorkflow.routeIntent",
+          "label": "routeIntent",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:14.661Z"
+        }
+      ]
+    },
+    "confidence": 0.9
+  },
+  {
+    "id": "risk_explanation_1783265414635_7360eu5n",
+    "createdAt": "2026-07-05T15:30:14.635Z",
+    "generatedAt": "2026-07-05T15:30:14.635Z",
+    "type": "risk",
+    "audience": "operator",
+    "title": "Secret Intelligence Risk Explanation",
+    "question": "Why did the scenario receive this risk level?",
+    "answer": "The scenario is classified as safe with a risk score of 0.",
+    "evidence": {
+      "scenario": {
+        "id": "scenario_1783265414062_yucrfid4",
+        "name": "Explainability Risk Scenario",
+        "type": "workflow",
+        "description": null,
+        "assumptions": [],
+        "variables": {},
+        "faultInjection": [],
+        "expectedOutcome": null,
+        "createdAt": "2026-07-05T15:30:14.062Z",
+        "updatedAt": "2026-07-05T15:30:14.062Z",
+        "metadata": {}
+      },
+      "riskScore": 0,
+      "outcome": "safe",
+      "drivers": [
+        "No major risk driver detected."
+      ]
+    },
+    "confidence": 0.82
+  },
+  {
+    "id": "recommendation_explanation_1783265414062_qjmqyfwt",
+    "createdAt": "2026-07-05T15:30:14.062Z",
+    "generatedAt": "2026-07-05T15:30:14.062Z",
+    "type": "recommendation",
+    "audience": "executive",
+    "title": "Secret Intelligence Evolution Recommendation Explanation",
+    "question": "Why is this the next recommended module?",
+    "answer": "36G-F2-W21 — Secret Intelligence State & Runtime Context Engine is recommended because Central runtime state and context memory.",
+    "evidence": {
+      "selected": {
+        "module": "36G-F2-W21 — Secret Intelligence State & Runtime Context Engine",
+        "exportKey": "secretState",
+        "priority": "high",
+        "reason": "Central runtime state and context memory."
+      },
+      "maturity": 100,
+      "technicalDebt": 0,
+      "recommendationCount": 5
+    },
+    "confidence": 0.88
+  },
+  {
+    "id": "module_explanation_1783265413632_2y2zk22i",
+    "createdAt": "2026-07-05T15:30:13.632Z",
+    "generatedAt": "2026-07-05T15:30:13.632Z",
+    "type": "module",
+    "audience": "developer",
+    "title": "Secret Intelligence Module Explanation",
+    "question": "What does secretWorkflow do and how is it connected?",
+    "answer": "secretWorkflow is represented in the knowledge graph with 23 relationship(s) and 10 related capability match(es).",
+    "evidence": {
+      "node": {
+        "id": "module:secretWorkflow",
+        "type": "module",
+        "key": "secretWorkflow",
+        "label": "W15 w15-workflow-orchestrator",
+        "metadata": {
+          "id": "w15-workflow-orchestrator",
+          "slot": "W15",
+          "exportKey": "secretWorkflow",
+          "engineDir": "secretIntelligenceWorkflowOrchestratorEngine",
+          "installer": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "gitTag": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "category": "workflow",
+          "dependencies": [
+            "secretActions",
+            "secretExecutive",
+            "secretPrediction",
+            "secretOptimization",
+            "secretPlanning"
+          ],
+          "version": "1.0.0",
+          "status": "registered",
+          "productionReady": true,
+          "paths": {
+            "engine": "/home/oga/tai247/src/services/taiCore/secretIntelligenceWorkflowOrchestratorEngine",
+            "installer": "/home/oga/tai247/scripts/installers/36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh"
+          },
+          "exists": {
+            "engine": true,
+            "index": true,
+            "installer": true,
+            "coreExport": true
+          },
+          "exports": [
+            "engine",
+            "version",
+            "initialized",
+            "WORKFLOW_MODES",
+            "WORKFLOW_STATUS",
+            "resolveWorkflowMode",
+            "collectWorkflowContext",
+            "runWorkflow",
+            "routeIntent",
+            "runOperationalCycle",
+            "recordWorkflow",
+            "listWorkflowHistory",
+            "workflowDashboard",
+            "workflowReport"
+          ],
+          "coreExport": {
+            "exportKey": "secretWorkflow",
+            "requirePath": "secretIntelligenceWorkflowOrchestratorEngine"
+          },
+          "registeredAt": "2026-07-05T15:30:13.610Z"
+        },
+        "createdAt": "2026-07-05T15:30:11.986Z",
+        "updatedAt": "2026-07-05T15:30:13.627Z"
+      },
+      "relationships": 23,
+      "neighbors": [
+        {
+          "id": "export:secretWorkflow",
+          "type": "export",
+          "key": "secretWorkflow",
+          "label": "secretWorkflow",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "installer:36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "type": "installer",
+          "key": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "label": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "tag:tai-secret-intelligence-workflow-orchestrator-v1",
+          "type": "tag",
+          "key": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "label": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.engine",
+          "type": "capability",
+          "key": "secretWorkflow.engine",
+          "label": "engine",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.version",
+          "type": "capability",
+          "key": "secretWorkflow.version",
+          "label": "version",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.initialized",
+          "type": "capability",
+          "key": "secretWorkflow.initialized",
+          "label": "initialized",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_MODES",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_MODES",
+          "label": "WORKFLOW_MODES",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_STATUS",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_STATUS",
+          "label": "WORKFLOW_STATUS",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.resolveWorkflowMode",
+          "type": "capability",
+          "key": "secretWorkflow.resolveWorkflowMode",
+          "label": "resolveWorkflowMode",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.collectWorkflowContext",
+          "type": "capability",
+          "key": "secretWorkflow.collectWorkflowContext",
+          "label": "collectWorkflowContext",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "capability:secretPlanning.executePlannedWorkflow",
+          "type": "capability",
+          "key": "secretPlanning.executePlannedWorkflow",
+          "label": "executePlannedWorkflow",
+          "metadata": {
+            "moduleId": "w7-planning",
+            "exportKey": "secretPlanning"
+          },
+          "createdAt": "2026-07-05T15:30:11.978Z",
+          "updatedAt": "2026-07-05T15:30:13.621Z"
+        },
+        {
+          "id": "capability:secretWorkflow.engine",
+          "type": "capability",
+          "key": "secretWorkflow.engine",
+          "label": "engine",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.version",
+          "type": "capability",
+          "key": "secretWorkflow.version",
+          "label": "version",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.initialized",
+          "type": "capability",
+          "key": "secretWorkflow.initialized",
+          "label": "initialized",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_MODES",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_MODES",
+          "label": "WORKFLOW_MODES",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_STATUS",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_STATUS",
+          "label": "WORKFLOW_STATUS",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.resolveWorkflowMode",
+          "type": "capability",
+          "key": "secretWorkflow.resolveWorkflowMode",
+          "label": "resolveWorkflowMode",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.collectWorkflowContext",
+          "type": "capability",
+          "key": "secretWorkflow.collectWorkflowContext",
+          "label": "collectWorkflowContext",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.runWorkflow",
+          "type": "capability",
+          "key": "secretWorkflow.runWorkflow",
+          "label": "runWorkflow",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        },
+        {
+          "id": "capability:secretWorkflow.routeIntent",
+          "type": "capability",
+          "key": "secretWorkflow.routeIntent",
+          "label": "routeIntent",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.627Z"
+        }
+      ]
+    },
+    "confidence": 0.9
+  },
+  {
+    "id": "decision_explanation_1783265413604_947d67ed",
+    "createdAt": "2026-07-05T15:30:13.604Z",
+    "generatedAt": "2026-07-05T15:30:13.604Z",
+    "type": "decision",
+    "audience": "admin",
+    "title": "Secret Intelligence Decision Explanation",
+    "question": "Why did the system choose continue_operations?",
+    "answer": "System health remains excellent.",
+    "evidence": {
+      "decision": "continue_operations",
+      "reason": "System health remains excellent.",
+      "factors": [],
+      "source": "manual_or_system"
+    },
+    "confidence": 0.75
+  },
+  {
+    "id": "failure_explanation_1783265413604_c22b7h74",
+    "createdAt": "2026-07-05T15:30:13.604Z",
+    "generatedAt": "2026-07-05T15:30:13.604Z",
+    "type": "failure",
+    "audience": "operator",
+    "title": "Secret Intelligence Failure Explanation",
+    "question": "What failed and what should be checked?",
+    "answer": "The failure \"registry_validation_failed\" should be checked against graph dependencies, simulation risk, and state snapshots.",
+    "evidence": {
+      "failure": "registry_validation_failed",
+      "likelyCauses": [
+        "Dependency issue",
+        "Invalid runtime state",
+        "Missing adapter or installer",
+        "Policy or certification block"
+      ],
+      "recommendedChecks": [
+        "Run certification.",
+        "Run self-healing.",
+        "Inspect knowledge graph neighbors.",
+        "Create state snapshot before repair."
+      ]
+    },
+    "confidence": 0.7
+  },
+  {
+    "id": "module_explanation_1783265413604_6urhtsy7",
+    "createdAt": "2026-07-05T15:30:13.604Z",
+    "generatedAt": "2026-07-05T15:30:13.604Z",
+    "type": "module",
+    "audience": "developer",
+    "title": "Secret Intelligence Module Explanation",
+    "question": "What does secretWorkflow do and how is it connected?",
+    "answer": "secretWorkflow is represented in the knowledge graph with 23 relationship(s) and 10 related capability match(es).",
+    "evidence": {
+      "node": {
+        "id": "module:secretWorkflow",
+        "type": "module",
+        "key": "secretWorkflow",
+        "label": "W15 w15-workflow-orchestrator",
+        "metadata": {
+          "id": "w15-workflow-orchestrator",
+          "slot": "W15",
+          "exportKey": "secretWorkflow",
+          "engineDir": "secretIntelligenceWorkflowOrchestratorEngine",
+          "installer": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "gitTag": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "category": "workflow",
+          "dependencies": [
+            "secretActions",
+            "secretExecutive",
+            "secretPrediction",
+            "secretOptimization",
+            "secretPlanning"
+          ],
+          "version": "1.0.0",
+          "status": "registered",
+          "productionReady": true,
+          "paths": {
+            "engine": "/home/oga/tai247/src/services/taiCore/secretIntelligenceWorkflowOrchestratorEngine",
+            "installer": "/home/oga/tai247/scripts/installers/36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh"
+          },
+          "exists": {
+            "engine": true,
+            "index": true,
+            "installer": true,
+            "coreExport": true
+          },
+          "exports": [
+            "engine",
+            "version",
+            "initialized",
+            "WORKFLOW_MODES",
+            "WORKFLOW_STATUS",
+            "resolveWorkflowMode",
+            "collectWorkflowContext",
+            "runWorkflow",
+            "routeIntent",
+            "runOperationalCycle",
+            "recordWorkflow",
+            "listWorkflowHistory",
+            "workflowDashboard",
+            "workflowReport"
+          ],
+          "coreExport": {
+            "exportKey": "secretWorkflow",
+            "requirePath": "secretIntelligenceWorkflowOrchestratorEngine"
+          },
+          "registeredAt": "2026-07-05T15:30:13.577Z"
+        },
+        "createdAt": "2026-07-05T15:30:11.986Z",
+        "updatedAt": "2026-07-05T15:30:13.594Z"
+      },
+      "relationships": 23,
+      "neighbors": [
+        {
+          "id": "export:secretWorkflow",
+          "type": "export",
+          "key": "secretWorkflow",
+          "label": "secretWorkflow",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "installer:36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "type": "installer",
+          "key": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "label": "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "tag:tai-secret-intelligence-workflow-orchestrator-v1",
+          "type": "tag",
+          "key": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "label": "tai-secret-intelligence-workflow-orchestrator-v1",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator"
+          },
+          "createdAt": "2026-07-05T15:30:11.986Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.engine",
+          "type": "capability",
+          "key": "secretWorkflow.engine",
+          "label": "engine",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.version",
+          "type": "capability",
+          "key": "secretWorkflow.version",
+          "label": "version",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.initialized",
+          "type": "capability",
+          "key": "secretWorkflow.initialized",
+          "label": "initialized",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_MODES",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_MODES",
+          "label": "WORKFLOW_MODES",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_STATUS",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_STATUS",
+          "label": "WORKFLOW_STATUS",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.resolveWorkflowMode",
+          "type": "capability",
+          "key": "secretWorkflow.resolveWorkflowMode",
+          "label": "resolveWorkflowMode",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.collectWorkflowContext",
+          "type": "capability",
+          "key": "secretWorkflow.collectWorkflowContext",
+          "label": "collectWorkflowContext",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "capability:secretPlanning.executePlannedWorkflow",
+          "type": "capability",
+          "key": "secretPlanning.executePlannedWorkflow",
+          "label": "executePlannedWorkflow",
+          "metadata": {
+            "moduleId": "w7-planning",
+            "exportKey": "secretPlanning"
+          },
+          "createdAt": "2026-07-05T15:30:11.978Z",
+          "updatedAt": "2026-07-05T15:30:13.585Z"
+        },
+        {
+          "id": "capability:secretWorkflow.engine",
+          "type": "capability",
+          "key": "secretWorkflow.engine",
+          "label": "engine",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.version",
+          "type": "capability",
+          "key": "secretWorkflow.version",
+          "label": "version",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.initialized",
+          "type": "capability",
+          "key": "secretWorkflow.initialized",
+          "label": "initialized",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_MODES",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_MODES",
+          "label": "WORKFLOW_MODES",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.WORKFLOW_STATUS",
+          "type": "capability",
+          "key": "secretWorkflow.WORKFLOW_STATUS",
+          "label": "WORKFLOW_STATUS",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.resolveWorkflowMode",
+          "type": "capability",
+          "key": "secretWorkflow.resolveWorkflowMode",
+          "label": "resolveWorkflowMode",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.collectWorkflowContext",
+          "type": "capability",
+          "key": "secretWorkflow.collectWorkflowContext",
+          "label": "collectWorkflowContext",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.594Z"
+        },
+        {
+          "id": "capability:secretWorkflow.runWorkflow",
+          "type": "capability",
+          "key": "secretWorkflow.runWorkflow",
+          "label": "runWorkflow",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.595Z"
+        },
+        {
+          "id": "capability:secretWorkflow.routeIntent",
+          "type": "capability",
+          "key": "secretWorkflow.routeIntent",
+          "label": "routeIntent",
+          "metadata": {
+            "moduleId": "w15-workflow-orchestrator",
+            "exportKey": "secretWorkflow"
+          },
+          "createdAt": "2026-07-05T15:30:11.987Z",
+          "updatedAt": "2026-07-05T15:30:13.595Z"
+        }
+      ]
+    },
+    "confidence": 0.9
+  },
+  {
+    "id": "risk_explanation_1783265413575_s3r0u0ex",
+    "createdAt": "2026-07-05T15:30:13.575Z",
+    "generatedAt": "2026-07-05T15:30:13.575Z",
+    "type": "risk",
+    "audience": "operator",
+    "title": "Secret Intelligence Risk Explanation",
+    "question": "Why did the scenario receive this risk level?",
+    "answer": "The scenario is classified as safe with a risk score of 0.",
+    "evidence": {
+      "scenario": {
+        "id": "scenario_1783265413068_g2gqhvfu",
+        "name": "Explainability Risk Scenario",
+        "type": "workflow",
+        "description": null,
+        "assumptions": [],
+        "variables": {},
+        "faultInjection": [],
+        "expectedOutcome": null,
+        "createdAt": "2026-07-05T15:30:13.068Z",
+        "updatedAt": "2026-07-05T15:30:13.068Z",
+        "metadata": {}
+      },
+      "riskScore": 0,
+      "outcome": "safe",
+      "drivers": [
+        "No major risk driver detected."
+      ]
+    },
+    "confidence": 0.82
+  },
+  {
+    "id": "recommendation_explanation_1783265413067_fr2jgr07",
+    "createdAt": "2026-07-05T15:30:13.067Z",
+    "generatedAt": "2026-07-05T15:30:13.067Z",
+    "type": "recommendation",
+    "audience": "executive",
+    "title": "Secret Intelligence Evolution Recommendation Explanation",
+    "question": "Why is this the next recommended module?",
+    "answer": "36G-F2-W21 — Secret Intelligence State & Runtime Context Engine is recommended because Central runtime state and context memory.",
+    "evidence": {
+      "selected": {
+        "module": "36G-F2-W21 — Secret Intelligence State & Runtime Context Engine",
+        "exportKey": "secretState",
+        "priority": "high",
+        "reason": "Central runtime state and context memory."
+      },
+      "maturity": 100,
+      "technicalDebt": 0,
+      "recommendationCount": 5
+    },
+    "confidence": 0.88
+  },
+  {
+    "id": "simulation_explanation_1783265412650_8inp5qsn",
+    "createdAt": "2026-07-05T15:30:12.650Z",
+    "generatedAt": "2026-07-05T15:30:12.650Z",
+    "type": "simulation",
+    "audience": "operator",
+    "title": "Secret Intelligence Simulation Explanation",
+    "question": "What does this simulation result mean?",
+    "answer": "The simulated scenario appears safe under current assumptions.",
+    "evidence": {
+      "scenarioId": "scenario_1783265412004_hzremvkl",
+      "scenarioType": "workflow",
+      "riskScore": 0,
+      "outcome": "safe",
+      "projection": {
+        "maturityBefore": 100,
+        "maturityAfter": 100,
+        "debtBefore": 0,
+        "debtAfter": 0
+      },
+      "recommendations": [
+        "Simulation acceptable.",
+        "Proceed with normal safeguards."
+      ]
+    },
+    "confidence": 0.78
+  },
+  {
+    "id": "dependency_explanation_1783265412003_trcmsnuf",
+    "createdAt": "2026-07-05T15:30:12.003Z",
+    "generatedAt": "2026-07-05T15:30:12.003Z",
+    "type": "dependency",
+    "audience": "developer",
+    "title": "Secret Intelligence Dependency Explanation",
+    "question": "How is module:secretWorkflow connected to export:secretWorkflow?",
+    "answer": "module:secretWorkflow connects to export:secretWorkflow through 1 graph step(s).",
+    "evidence": {
+      "path": {
+        "success": true,
+        "path": [
+          "module:secretWorkflow",
+          "export:secretWorkflow"
+        ],
+        "length": 1
+      },
+      "relatedEdges": 23,
+      "relatedNodes": 23
+    },
+    "confidence": 0.92
+  },
+  {
+    "id": "decision_explanation_1783265411941_ulx5esuu",
+    "createdAt": "2026-07-05T15:30:11.941Z",
+    "generatedAt": "2026-07-05T15:30:11.941Z",
+    "type": "decision",
+    "audience": "admin",
+    "title": "Secret Intelligence Decision Explanation",
+    "question": "Why did the system choose deploy_new_module?",
+    "answer": "Certification passed and simulation risk is acceptable.",
+    "evidence": {
+      "decision": "deploy_new_module",
+      "reason": "Certification passed and simulation risk is acceptable.",
+      "factors": [
+        "certification",
+        "simulation",
+        "knowledge_graph"
+      ],
+      "source": "manual_or_system"
+    },
+    "confidence": 0.96
+  }
+]
