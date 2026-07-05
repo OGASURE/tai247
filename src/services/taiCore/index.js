@@ -40,5 +40,6 @@ module.exports = {
   secretReasoning: require('./secretIntelligenceReasoningEngine'),
   secretPolicy: require('./secretIntelligencePolicyEngine'),
   secretPrediction: require('./secretIntelligencePredictionEngine'),
-  secretOptimization: require('./secretIntelligenceOptimizationEngine')
+  secretOptimization: require('./secretIntelligenceOptimizationEngine'),
+  secretPlanning: require('./secretIntelligencePlanningEngine')
 };
