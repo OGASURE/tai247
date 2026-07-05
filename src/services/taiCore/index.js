@@ -43,5 +43,6 @@ module.exports = {
   secretOptimization: require('./secretIntelligenceOptimizationEngine'),
   secretPlanning: require('./secretIntelligencePlanningEngine'),
   secretAutonomous: require('./secretIntelligenceAutonomousEngine'),
-  secretMonitoring: require('./secretIntelligenceMonitoringEngine')
+  secretMonitoring: require('./secretIntelligenceMonitoringEngine'),
+  secretScheduler: require('./secretIntelligenceSchedulerEngine')
 };
