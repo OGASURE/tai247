@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-05T12:55:04.574Z",
+  "generatedAt": "2026-07-05T13:24:47.469Z",
   "title": "Secret Intelligence Registry Manifest",
   "version": "1.0.0",
   "moduleCount": 17,
@@ -46,7 +46,7 @@
         "exportKey": "aiProviders",
         "requirePath": "aiProviderNeutralityEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.559Z"
+      "registeredAt": "2026-07-05T13:24:47.459Z"
     },
     {
       "id": "w0-copilot-kernel",
@@ -102,7 +102,7 @@
         "exportKey": "copilotKernel",
         "requirePath": "copilotKernelEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.559Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w1-secret-copilot",
@@ -150,7 +150,7 @@
         "exportKey": "secretCopilot",
         "requirePath": "secretIntelligenceCopilotEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.559Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w2-memory",
@@ -196,7 +196,7 @@
         "exportKey": "secretMemory",
         "requirePath": "secretIntelligenceMemoryEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.559Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w3-reasoning",
@@ -246,7 +246,7 @@
         "exportKey": "secretReasoning",
         "requirePath": "secretIntelligenceReasoningEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.560Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w4-policy",
@@ -299,7 +299,7 @@
         "exportKey": "secretPolicy",
         "requirePath": "secretIntelligencePolicyEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.560Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w5-prediction",
@@ -351,7 +351,7 @@
         "exportKey": "secretPrediction",
         "requirePath": "secretIntelligencePredictionEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.560Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w6-optimization",
@@ -400,7 +400,7 @@
         "exportKey": "secretOptimization",
         "requirePath": "secretIntelligenceOptimizationEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.560Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w7-planning",
@@ -450,7 +450,7 @@
         "exportKey": "secretPlanning",
         "requirePath": "secretIntelligencePlanningEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.561Z"
+      "registeredAt": "2026-07-05T13:24:47.460Z"
     },
     {
       "id": "w8-autonomous",
@@ -495,7 +495,7 @@
         "exportKey": "secretAutonomous",
         "requirePath": "secretIntelligenceAutonomousEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.561Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w9-monitoring",
@@ -546,7 +546,7 @@
         "exportKey": "secretMonitoring",
         "requirePath": "secretIntelligenceMonitoringEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.561Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w10-scheduler",
@@ -599,7 +599,7 @@
         "exportKey": "secretScheduler",
         "requirePath": "secretIntelligenceSchedulerEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.561Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w11-executive-command",
@@ -648,7 +648,7 @@
         "exportKey": "secretExecutive",
         "requirePath": "secretIntelligenceExecutiveCommandEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.561Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w12-delivery-router",
@@ -699,7 +699,7 @@
         "exportKey": "secretDelivery",
         "requirePath": "secretIntelligenceDeliveryRouterEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.562Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w13-channel-adapter",
@@ -744,7 +744,7 @@
         "exportKey": "secretChannels",
         "requirePath": "secretIntelligenceChannelAdapterEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.562Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w14-action-orchestration",
@@ -796,7 +796,7 @@
         "exportKey": "secretActions",
         "requirePath": "secretIntelligenceActionOrchestrationEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.562Z"
+      "registeredAt": "2026-07-05T13:24:47.461Z"
     },
     {
       "id": "w15-workflow-orchestrator",
@@ -846,7 +846,7 @@
         "exportKey": "secretWorkflow",
         "requirePath": "secretIntelligenceWorkflowOrchestratorEngine"
       },
-      "registeredAt": "2026-07-05T12:55:04.562Z"
+      "registeredAt": "2026-07-05T13:24:47.462Z"
     }
   ],
   "graph": [
@@ -1094,6 +1094,8 @@
       "36gf2w14_secret_intelligence_action_orchestration_engine.sh",
       "36gf2w15_secret_intelligence_workflow_orchestrator_engine.sh",
       "36gf2w16_secret_intelligence_registry_manifest_engine.sh",
+      "36gf2w17_secret_intelligence_certification_validation_engine.sh",
+      "36gf2w18_secret_intelligence_self_healing_engine.sh",
       "36gf2w1_secret_intelligence_copilot_engine.sh",
       "36gf2w2_secret_intelligence_memory_learning_engine.sh",
       "36gf2w3_secret_intelligence_reasoning_strategy_engine.sh",
@@ -1106,7 +1108,7 @@
     ]
   },
   "validation": {
-    "generatedAt": "2026-07-05T12:55:04.574Z",
+    "generatedAt": "2026-07-05T13:24:47.469Z",
     "valid": true,
     "moduleCount": 17,
     "issueCount": 0,

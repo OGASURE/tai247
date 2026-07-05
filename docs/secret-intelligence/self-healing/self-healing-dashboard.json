@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-07-05T13:24:48.292Z",
+  "title": "Secret Intelligence Self-Healing Dashboard",
+  "healthy": true,
+  "repairOpportunities": 2,
+  "byStatus": {
+    "repaired": 3
+  },
+  "recent": [
+    {
+      "id": "repair_record_1783257887786_5ia5x9bv",
+      "createdAt": "2026-07-05T13:24:47.786Z",
+      "healingId": "self_heal_1783257887341_toxupcnk",
+      "status": "repaired",
+      "beforeHealthy": true,
+      "afterHealthy": true,
+      "resultCount": 2
+    },
+    {
+      "id": "repair_record_1783257887676_sv4gtfmr",
+      "createdAt": "2026-07-05T13:24:47.676Z",
+      "healingId": "self_heal_1783257887341_toxupcnk",
+      "type": "refresh_certification_report",
+      "status": "repaired",
+      "severity": "low",
+      "result": {
+        "success": true,
+        "action": "refresh_certification_report",
+        "written": {
+          "generatedAt": "2026-07-05T13:24:47.676Z",
+          "outputDir": "/home/oga/tai247/docs/secret-intelligence/certification",
+          "files": {
+            "json": "/home/oga/tai247/docs/secret-intelligence/certification/certification-report.json",
+            "markdown": "/home/oga/tai247/docs/secret-intelligence/certification/certification-report.md",
+            "dashboard": "/home/oga/tai247/docs/secret-intelligence/certification/certification-dashboard.json"
+          },
+          "status": "passed",
+          "score": 100,
+          "productionReady": true
+        }
+      }
+    },
+    {
+      "id": "repair_record_1783257887502_igi4voqt",
+      "createdAt": "2026-07-05T13:24:47.502Z",
+      "healingId": "self_heal_1783257887341_toxupcnk",
+      "type": "refresh_registry_report",
+      "status": "repaired",
+      "severity": "low",
+      "result": {
+        "success": true,
+        "action": "refresh_registry_report",
+        "written": {
+          "generatedAt": "2026-07-05T13:24:47.501Z",
+          "outputDir": "/home/oga/tai247/docs/secret-intelligence",
+          "files": {
+            "json": "/home/oga/tai247/docs/secret-intelligence/registry-manifest.json",
+            "markdown": "/home/oga/tai247/docs/secret-intelligence/registry-manifest.md"
+          }
+        }
+      }
+    }
+  ]
+}

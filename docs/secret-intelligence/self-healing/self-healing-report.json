@@ -1,0 +1,203 @@
+{
+  "generatedAt": "2026-07-05T13:24:48.292Z",
+  "title": "Secret Intelligence Self-Healing & Auto-Repair Report",
+  "diagnosis": {
+    "generatedAt": "2026-07-05T13:24:48.195Z",
+    "title": "Secret Intelligence Self-Healing Diagnosis",
+    "healthy": true,
+    "manifest": {
+      "valid": true,
+      "errors": 0,
+      "warnings": 0,
+      "issues": 0
+    },
+    "certification": {
+      "status": "passed",
+      "productionReady": true,
+      "score": 100,
+      "failed": 0,
+      "warnings": 0
+    },
+    "docs": {
+      "registryJson": true,
+      "registryMd": true,
+      "certJson": true,
+      "certMd": true,
+      "certDashboard": true
+    },
+    "registryReport": {
+      "title": "Secret Intelligence Registry & Manifest Report",
+      "valid": true
+    }
+  },
+  "detected": {
+    "generatedAt": "2026-07-05T13:24:48.195Z",
+    "diagnosis": {
+      "generatedAt": "2026-07-05T13:24:48.195Z",
+      "title": "Secret Intelligence Self-Healing Diagnosis",
+      "healthy": true,
+      "manifest": {
+        "valid": true,
+        "errors": 0,
+        "warnings": 0,
+        "issues": 0
+      },
+      "certification": {
+        "status": "passed",
+        "productionReady": true,
+        "score": 100,
+        "failed": 0,
+        "warnings": 0
+      },
+      "docs": {
+        "registryJson": true,
+        "registryMd": true,
+        "certJson": true,
+        "certMd": true,
+        "certDashboard": true
+      },
+      "registryReport": {
+        "title": "Secret Intelligence Registry & Manifest Report",
+        "valid": true
+      }
+    },
+    "count": 2,
+    "repairs": [
+      {
+        "type": "refresh_registry_report",
+        "severity": "low",
+        "reason": "No fault detected; refresh reports as maintenance."
+      },
+      {
+        "type": "refresh_certification_report",
+        "severity": "low",
+        "reason": "No fault detected; refresh certification as maintenance."
+      }
+    ]
+  },
+  "plan": {
+    "generatedAt": "2026-07-05T13:24:48.195Z",
+    "title": "Secret Intelligence Self-Healing Repair Plan",
+    "mode": "safe_repair",
+    "steps": [
+      {
+        "id": "repair_step_1783257888195_3ayo11yr",
+        "order": 1,
+        "type": "refresh_registry_report",
+        "severity": "low",
+        "reason": "No fault detected; refresh reports as maintenance.",
+        "safe": true,
+        "requiresApproval": false,
+        "rollbackAvailable": false
+      },
+      {
+        "id": "repair_step_1783257888195_xy4wxbrw",
+        "order": 2,
+        "type": "refresh_certification_report",
+        "severity": "low",
+        "reason": "No fault detected; refresh certification as maintenance.",
+        "safe": true,
+        "requiresApproval": false,
+        "rollbackAvailable": false
+      }
+    ],
+    "approvalRequired": false,
+    "safe": true
+  },
+  "simulation": {
+    "generatedAt": "2026-07-05T13:24:48.195Z",
+    "title": "Secret Intelligence Self-Healing Simulation",
+    "executable": true,
+    "approvalRequired": false,
+    "steps": [
+      {
+        "id": "repair_step_1783257888195_3ayo11yr",
+        "order": 1,
+        "type": "refresh_registry_report",
+        "severity": "low",
+        "reason": "No fault detected; refresh reports as maintenance.",
+        "safe": true,
+        "requiresApproval": false,
+        "rollbackAvailable": false,
+        "status": "simulated",
+        "expectedOutcome": "Report refreshed."
+      },
+      {
+        "id": "repair_step_1783257888195_xy4wxbrw",
+        "order": 2,
+        "type": "refresh_certification_report",
+        "severity": "low",
+        "reason": "No fault detected; refresh certification as maintenance.",
+        "safe": true,
+        "requiresApproval": false,
+        "rollbackAvailable": false,
+        "status": "simulated",
+        "expectedOutcome": "Report refreshed."
+      }
+    ]
+  },
+  "dashboard": {
+    "generatedAt": "2026-07-05T13:24:48.292Z",
+    "title": "Secret Intelligence Self-Healing Dashboard",
+    "healthy": true,
+    "repairOpportunities": 2,
+    "byStatus": {
+      "repaired": 3
+    },
+    "recent": [
+      {
+        "id": "repair_record_1783257887786_5ia5x9bv",
+        "createdAt": "2026-07-05T13:24:47.786Z",
+        "healingId": "self_heal_1783257887341_toxupcnk",
+        "status": "repaired",
+        "beforeHealthy": true,
+        "afterHealthy": true,
+        "resultCount": 2
+      },
+      {
+        "id": "repair_record_1783257887676_sv4gtfmr",
+        "createdAt": "2026-07-05T13:24:47.676Z",
+        "healingId": "self_heal_1783257887341_toxupcnk",
+        "type": "refresh_certification_report",
+        "status": "repaired",
+        "severity": "low",
+        "result": {
+          "success": true,
+          "action": "refresh_certification_report",
+          "written": {
+            "generatedAt": "2026-07-05T13:24:47.676Z",
+            "outputDir": "/home/oga/tai247/docs/secret-intelligence/certification",
+            "files": {
+              "json": "/home/oga/tai247/docs/secret-intelligence/certification/certification-report.json",
+              "markdown": "/home/oga/tai247/docs/secret-intelligence/certification/certification-report.md",
+              "dashboard": "/home/oga/tai247/docs/secret-intelligence/certification/certification-dashboard.json"
+            },
+            "status": "passed",
+            "score": 100,
+            "productionReady": true
+          }
+        }
+      },
+      {
+        "id": "repair_record_1783257887502_igi4voqt",
+        "createdAt": "2026-07-05T13:24:47.502Z",
+        "healingId": "self_heal_1783257887341_toxupcnk",
+        "type": "refresh_registry_report",
+        "status": "repaired",
+        "severity": "low",
+        "result": {
+          "success": true,
+          "action": "refresh_registry_report",
+          "written": {
+            "generatedAt": "2026-07-05T13:24:47.501Z",
+            "outputDir": "/home/oga/tai247/docs/secret-intelligence",
+            "files": {
+              "json": "/home/oga/tai247/docs/secret-intelligence/registry-manifest.json",
+              "markdown": "/home/oga/tai247/docs/secret-intelligence/registry-manifest.md"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
