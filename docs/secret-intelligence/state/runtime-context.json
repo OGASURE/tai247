@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-07-05T14:40:46.585Z",
+  "title": "Secret Intelligence Runtime Context",
+  "totalStates": 5,
+  "byScope": {
+    "global": 1,
+    "module": 1,
+    "workflow": 1,
+    "session": 1,
+    "runtime": 1
+  },
+  "locks": 0,
+  "snapshots": 2,
+  "latest": [
+    {
+      "key": "global:system.mode",
+      "scope": "global",
+      "name": "system.mode",
+      "value": {
+        "mode": "production",
+        "autonomy": "guarded"
+      },
+      "status": "restored",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": null,
+      "sessionId": null,
+      "userId": null,
+      "metadata": {},
+      "createdAt": "2026-07-05T14:40:46.580Z",
+      "updatedAt": "2026-07-05T14:40:46.583Z"
+    },
+    {
+      "key": "module:secretWorkflow",
+      "scope": "module",
+      "name": "secretWorkflow",
+      "value": {
+        "status": "active",
+        "version": "1.0.0"
+      },
+      "status": "restored",
+      "version": 1,
+      "moduleId": "secretWorkflow",
+      "workflowId": null,
+      "sessionId": null,
+      "userId": null,
+      "metadata": {},
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "updatedAt": "2026-07-05T14:40:46.583Z"
+    },
+    {
+      "key": "workflow:workflow_test_001",
+      "scope": "workflow",
+      "name": "workflow_test_001",
+      "value": {
+        "step": "inspection",
+        "status": "completed",
+        "result": "ok"
+      },
+      "status": "restored",
+      "version": 2,
+      "moduleId": null,
+      "workflowId": null,
+      "sessionId": null,
+      "userId": null,
+      "metadata": {},
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "updatedAt": "2026-07-05T14:40:46.583Z"
+    },
+    {
+      "key": "session:session_test_001",
+      "scope": "session",
+      "name": "session_test_001",
+      "value": {
+        "user": "admin",
+        "channel": "terminal"
+      },
+      "status": "restored",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": null,
+      "sessionId": "session_test_001",
+      "userId": null,
+      "metadata": {},
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "updatedAt": "2026-07-05T14:40:46.583Z"
+    },
+    {
+      "key": "runtime:temp.counter",
+      "scope": "runtime",
+      "name": "temp.counter",
+      "value": {
+        "count": 1
+      },
+      "status": "active",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": null,
+      "sessionId": null,
+      "userId": null,
+      "metadata": {},
+      "createdAt": "2026-07-05T14:40:46.582Z",
+      "updatedAt": "2026-07-05T14:40:46.582Z"
+    }
+  ]
+}

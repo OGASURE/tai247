@@ -1,0 +1,122 @@
+{
+  "generatedAt": "2026-07-05T14:40:46.585Z",
+  "title": "Secret Intelligence State Dashboard",
+  "totalStates": 5,
+  "byScope": {
+    "global": 1,
+    "module": 1,
+    "workflow": 1,
+    "session": 1,
+    "runtime": 1
+  },
+  "locks": 0,
+  "snapshots": 2,
+  "historyCount": 11,
+  "latestHistory": [
+    {
+      "id": "state_history_1783262446583_az2ef9fy",
+      "createdAt": "2026-07-05T14:40:46.583Z",
+      "action": "restore_snapshot",
+      "snapshotId": "state_snapshot_1783262446582_6xm7ab3w",
+      "count": 4
+    },
+    {
+      "id": "state_history_1783262446583_2wtcgl3y",
+      "createdAt": "2026-07-05T14:40:46.583Z",
+      "action": "unlock",
+      "key": "global:system.mode",
+      "scope": "global",
+      "existed": true
+    },
+    {
+      "id": "state_history_1783262446583_vvvwmlbs",
+      "createdAt": "2026-07-05T14:40:46.583Z",
+      "action": "lock",
+      "key": "global:system.mode",
+      "scope": "global",
+      "metadata": {
+        "key": "global:system.mode",
+        "lockedAt": "2026-07-05T14:40:46.583Z",
+        "expiresAt": "2026-07-05T14:41:46.583Z",
+        "owner": "test",
+        "reason": "lock_test"
+      }
+    },
+    {
+      "id": "state_history_1783262446582_sb025mw9",
+      "createdAt": "2026-07-05T14:40:46.582Z",
+      "action": "snapshot",
+      "snapshotId": "state_snapshot_1783262446582_jzp2px0u",
+      "scope": null,
+      "count": 5
+    },
+    {
+      "id": "state_history_1783262446582_0ofq5f28",
+      "createdAt": "2026-07-05T14:40:46.582Z",
+      "action": "create",
+      "key": "runtime:temp.counter",
+      "scope": "runtime",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": null
+    },
+    {
+      "id": "state_history_1783262446582_2m5f81na",
+      "createdAt": "2026-07-05T14:40:46.582Z",
+      "action": "snapshot",
+      "snapshotId": "state_snapshot_1783262446582_6xm7ab3w",
+      "scope": null,
+      "count": 4
+    },
+    {
+      "id": "state_history_1783262446581_4w1s93u5",
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "action": "update",
+      "key": "workflow:workflow_test_001",
+      "scope": "workflow",
+      "version": 2,
+      "moduleId": null,
+      "workflowId": null
+    },
+    {
+      "id": "state_history_1783262446581_053b0gya",
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "action": "create",
+      "key": "session:session_test_001",
+      "scope": "session",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": null
+    },
+    {
+      "id": "state_history_1783262446581_pqzqmiuz",
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "action": "create",
+      "key": "workflow:workflow_test_001",
+      "scope": "workflow",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": "workflow_test_001"
+    },
+    {
+      "id": "state_history_1783262446581_fpqojlzo",
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "action": "create",
+      "key": "module:secretWorkflow",
+      "scope": "module",
+      "version": 1,
+      "moduleId": "secretWorkflow",
+      "workflowId": null
+    },
+    {
+      "id": "state_history_1783262446581_safsh9fy",
+      "createdAt": "2026-07-05T14:40:46.581Z",
+      "action": "create",
+      "key": "global:system.mode",
+      "scope": "global",
+      "version": 1,
+      "moduleId": null,
+      "workflowId": null
+    }
+  ]
+}
