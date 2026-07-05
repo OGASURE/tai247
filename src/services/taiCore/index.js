@@ -1,4 +1,6 @@
+const secretMarketplace = require('./secretIntelligenceMarketplaceEngine');
 module.exports = {
+  secretMarketplace,
   organization: require('./organizationEngine'),
   workflow: require('./workflowEngine'),
   taskAssignments: require('./taskAssignmentEngine'),
