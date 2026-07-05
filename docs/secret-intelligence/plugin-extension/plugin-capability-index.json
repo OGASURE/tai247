@@ -1,0 +1,1932 @@
+{
+  "generatedAt": "2026-07-05T15:49:37.993Z",
+  "capabilityCount": 238,
+  "index": {
+    "demo.run": [
+      {
+        "plugin": "demo.utility.plugin",
+        "type": "utility",
+        "status": "enabled"
+      }
+    ],
+    "demo.inspect": [
+      {
+        "plugin": "demo.utility.plugin",
+        "type": "utility",
+        "status": "enabled"
+      }
+    ],
+    "engine": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "version": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "initialized": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "registerProvider": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "removeProvider": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "enableProvider": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "disableProvider": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "setMode": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "updateHealth": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "providersList": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "providersByCapability": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "resolveProvider": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "dashboardConfig": [
+      {
+        "plugin": "aiProviders",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "registerCapability": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listCapabilities": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "getCapability": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "registerTool": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listTools": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "registerIntent": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listIntents": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "parseIntent": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "startSession": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "getSession": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "appendMessage": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "buildContext": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "plan": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "simulate": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "execute": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "explain": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "ask": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "brief": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyBrief": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "emitEvent": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listEvents": [
+      {
+        "plugin": "copilotKernel",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "classifyQuestion": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "intelligenceContext": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveSummary": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "explainSignals": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "answer": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "investigateSecret": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recommendNextAction": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "simulateOperationalPlan": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executeApprovedPlan": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveBrief": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyExecutiveBrief": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "providerAdvisory": [
+      {
+        "plugin": "secretCopilot",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "remember": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recall": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "forget": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recordFeedback": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listFeedback": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "learnFromOutcome": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "learningPatterns": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "learnFromCopilotRun": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "adaptiveRecommendation": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "memorySummary": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "auditLearningReport": [
+      {
+        "plugin": "secretMemory",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "scoreConfidence": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "riskWeight": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      },
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "strategyScore": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectEvidence": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "generateHypotheses": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "detectUnknowns": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "detectContradictions": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "compareStrategies": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "simulateStrategies": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "reason": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recommendStrategy": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveReasoning": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyReasoningReport": [
+      {
+        "plugin": "secretReasoning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "POLICY_MODES": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "DEFAULT_POLICY": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "mergePolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "riskRank": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "classifyAction": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluatePermission": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateProviderPolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateTimePolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateEnvironmentPolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateStrategyPolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateCompliancePolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateGovernancePolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluatePolicy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateReasonedStrategy": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "requestPolicyApproval": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "explainPolicyDecision": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "policyReport": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyPolicyReport": [
+      {
+        "plugin": "secretPolicy",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "horizonDays": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "confidenceScore": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "trajectory": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectForecastSignals": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "predictCredentialFailure": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "predictComplianceDrift": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "predictIncidentLikelihood": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "predictProviderDegradation": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "predictOperationalReadiness": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "forecastScenario": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "predict": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "forecastRiskTrajectory": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "whatIf": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "earlyWarnings": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveForecast": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyForecast": [
+      {
+        "plugin": "secretPrediction",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "costWeight": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "optimizeScore": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectOptimizationContext": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "generateOptimizationOptions": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "evaluateOptionPolicy": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "optimize": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "optimizeProviderSelection": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "optimizeRotationPlan": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "optimizeReadinessPlan": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "simulateOptimizedPlan": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "optimizationReport": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyOptimizationReport": [
+      {
+        "plugin": "secretOptimization",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectPlanningContext": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "buildStepCatalog": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "buildRollbackPlan": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "estimateDuration": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executionGraph": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executionChecklist": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "estimateBlastRadius": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "buildExecutionPlan": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "validateExecutionPlan": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "dryRun": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executionBrief": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "requestExecutionApproval": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executePlannedWorkflow": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyExecutionBrief": [
+      {
+        "plugin": "secretPlanning",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "AUTONOMY_MODES": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "autonomyConfig": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "canAutonomouslyExecute": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "autonomousAssessment": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "orchestrate": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "supervisedRun": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "guardedAutoRun": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "emergencyRun": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "autonomousBrief": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyAutonomousBrief": [
+      {
+        "plugin": "secretAutonomous",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "EVENT_LEVELS": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "EVENT_CATEGORIES": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "publishEvent": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "subscribe": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "unsubscribe": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "eventSummary": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectMonitoringSnapshot": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "deriveEvents": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "monitorOnce": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "detectEventStorm": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "detectRepeatedFailures": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifyCriticalEvents": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "monitoringReport": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "monitoringDashboard": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "heartbeat": [
+      {
+        "plugin": "secretMonitoring",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "TASK_TYPES": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "SCHEDULE_STATUS": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "createSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "getSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listSchedules": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "updateSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "pauseSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "resumeSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "disableSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "dueSchedules": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executeTask": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "runSchedule": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "runDueSchedules": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listRunHistory": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "schedulerDashboard": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "continuousOpsReport": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "installDefaultSchedules": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "notifySchedulerReport": [
+      {
+        "plugin": "secretScheduler",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "DELIVERY_CHANNELS": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "COMMAND_LEVELS": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectExecutiveSignals": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "scoreHealth": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "healthLabel": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executivePriorities": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveCommandCenter": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "formatForChannel": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "deliverCommand": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveApi": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executiveDashboard": [
+      {
+        "plugin": "secretExecutive",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "CHANNELS": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "DELIVERY_STATUS": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "registerAdapter": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "unregisterAdapter": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listAdapters": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "resolveRecipient": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "validateDelivery": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "sendToChannel": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "routeCommand": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "routeExecutiveBrief": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "routeCriticalCommand": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recordDelivery": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listDeliveries": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "deliverySummary": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "deliveryDashboard": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "installDefaultAdapters": [
+      {
+        "plugin": "secretDelivery",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "ADAPTER_CHANNELS": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "whatsappAdapter": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "telegramAdapter": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "emailAdapter": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "smsAdapter": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "webhookAdapter": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "installChannelAdapters": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "channelAdapterDashboard": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "adapterStatus": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "testAdapter": [
+      {
+        "plugin": "secretChannels",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "ACTION_TYPES": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "ACTION_STATUS": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectActionContext": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "inferAction": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "validatePreconditions": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "simulateAction": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "requestActionApproval": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executeAction": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "executeExecutivePriority": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "runRecovery": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "rollbackAction": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recordAction": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listActionHistory": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "actionDashboard": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "actionReport": [
+      {
+        "plugin": "secretActions",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "WORKFLOW_MODES": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "WORKFLOW_STATUS": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "resolveWorkflowMode": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "collectWorkflowContext": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "runWorkflow": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "routeIntent": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "runOperationalCycle": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "recordWorkflow": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "listWorkflowHistory": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "workflowDashboard": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ],
+    "workflowReport": [
+      {
+        "plugin": "secretWorkflow",
+        "type": "engine",
+        "status": "enabled"
+      }
+    ]
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "generatedAt": "2026-07-05T15:49:37.993Z",
+  "title": "Secret Intelligence Plugin & Extension Dashboard",
+  "healthy": true,
+  "pluginCount": 18,
+  "capabilityCount": 238,
+  "byStatus": {
+    "enabled": 18
+  },
+  "byType": {
+    "utility": 1,
+    "engine": 17
+  },
+  "recentEvents": [
+    {
+      "id": "plugin_event_1783266577982_6pxu11k9",
+      "action": "discover_core_plugins",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "count": 17
+    },
+    {
+      "id": "plugin_event_1783266577982_3i5weysn",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretWorkflow",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577982_zotqhxa5",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretActions",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577982_om4vbie5",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretChannels",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577982_w4pg9jkj",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretDelivery",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577982_c4bbxep3",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretExecutive",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577982_nw8nggo1",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretScheduler",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577982_msbikngc",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.982Z",
+      "key": "secretMonitoring",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577981_f8lmbo6o",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.981Z",
+      "key": "secretAutonomous",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577981_qetsgure",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.981Z",
+      "key": "secretPlanning",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577980_23uqv50w",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.980Z",
+      "key": "secretOptimization",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577980_x200bfoy",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.980Z",
+      "key": "secretPrediction",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577980_ynpdgmq3",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.980Z",
+      "key": "secretPolicy",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577980_jq4l043k",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.980Z",
+      "key": "secretReasoning",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577980_o8xz08js",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.980Z",
+      "key": "secretMemory",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577980_17msib9k",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.980Z",
+      "key": "secretCopilot",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577979_129opouh",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.979Z",
+      "key": "copilotKernel",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577979_ykhrfsk6",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.979Z",
+      "key": "aiProviders",
+      "type": "engine"
+    },
+    {
+      "id": "plugin_event_1783266577971_j1wfgdpe",
+      "action": "enable_plugin",
+      "createdAt": "2026-07-05T15:49:37.971Z",
+      "key": "demo.utility.plugin"
+    },
+    {
+      "id": "plugin_event_1783266577971_5n4qfeqn",
+      "action": "register_plugin",
+      "createdAt": "2026-07-05T15:49:37.971Z",
+      "key": "demo.utility.plugin",
+      "type": "utility"
+    }
+  ]
+}
