@@ -49,5 +49,6 @@ module.exports = {
   secretDelivery: require('./secretIntelligenceDeliveryRouterEngine'),
   secretChannels: require('./secretIntelligenceChannelAdapterEngine'),
   secretActions: require('./secretIntelligenceActionOrchestrationEngine'),
-  secretWorkflow: require('./secretIntelligenceWorkflowOrchestratorEngine')
+  secretWorkflow: require('./secretIntelligenceWorkflowOrchestratorEngine'),
+  secretRegistry: require('./secretIntelligenceRegistryManifestEngine')
 };
