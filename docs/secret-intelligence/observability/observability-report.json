@@ -1,0 +1,191 @@
+{
+  "generatedAt": "2026-07-05T13:48:11.839Z",
+  "title": "Secret Intelligence Observability & Telemetry Report",
+  "dashboard": {
+    "generatedAt": "2026-07-05T13:48:11.839Z",
+    "title": "Secret Intelligence Observability Dashboard",
+    "healthScore": 100,
+    "health": "excellent",
+    "anomalies": 0,
+    "signals": {
+      "generatedAt": "2026-07-05T13:48:11.839Z",
+      "manifest": {
+        "valid": true,
+        "modules": 17,
+        "issues": 0
+      },
+      "certification": {
+        "status": "passed",
+        "score": 100,
+        "productionReady": true,
+        "checks": 198,
+        "failed": 0,
+        "warnings": 0
+      },
+      "healing": {
+        "healthy": true,
+        "manifestValid": true,
+        "certificationReady": true
+      },
+      "telemetry": {
+        "generatedAt": "2026-07-05T13:48:11.839Z",
+        "total": 6,
+        "byType": {
+          "benchmark": 1,
+          "trace": 2,
+          "span": 2,
+          "metric": 1
+        },
+        "bySeverity": {
+          "info": 2,
+          "debug": 4
+        },
+        "byModule": {
+          "secretWorkflow": 2
+        }
+      },
+      "traces": {
+        "total": 1,
+        "running": 0,
+        "failed": 0
+      }
+    },
+    "telemetry": {
+      "generatedAt": "2026-07-05T13:48:11.839Z",
+      "total": 6,
+      "byType": {
+        "benchmark": 1,
+        "trace": 2,
+        "span": 2,
+        "metric": 1
+      },
+      "bySeverity": {
+        "info": 2,
+        "debug": 4
+      },
+      "byModule": {
+        "secretWorkflow": 2
+      }
+    },
+    "latestTelemetry": [
+      {
+        "id": "telemetry_1783259290908_s27x2y9a",
+        "type": "benchmark",
+        "name": "benchmark.demo",
+        "severity": "info",
+        "value": 0,
+        "unit": "ms",
+        "moduleId": null,
+        "workflowId": null,
+        "traceId": null,
+        "metadata": {
+          "status": "completed",
+          "error": null,
+          "resultPreview": "42"
+        },
+        "createdAt": "2026-07-05T13:48:10.908Z"
+      },
+      {
+        "id": "telemetry_1783259290908_xhjdaosj",
+        "type": "trace",
+        "name": "workflow.demo.completed",
+        "severity": "debug",
+        "value": 1,
+        "unit": "ms",
+        "moduleId": "secretWorkflow",
+        "workflowId": null,
+        "traceId": "trace_1783259290907_csbq3k7w",
+        "metadata": {},
+        "createdAt": "2026-07-05T13:48:10.908Z"
+      },
+      {
+        "id": "telemetry_1783259290908_8c2a5cog",
+        "type": "span",
+        "name": "load.certification",
+        "severity": "debug",
+        "value": 9,
+        "unit": "ms",
+        "moduleId": null,
+        "workflowId": null,
+        "traceId": "trace_1783259290907_csbq3k7w",
+        "metadata": {},
+        "createdAt": "2026-07-05T13:48:10.908Z"
+      },
+      {
+        "id": "telemetry_1783259290908_zmn2nvqi",
+        "type": "span",
+        "name": "load.registry",
+        "severity": "debug",
+        "value": 14,
+        "unit": "ms",
+        "moduleId": null,
+        "workflowId": null,
+        "traceId": "trace_1783259290907_csbq3k7w",
+        "metadata": {},
+        "createdAt": "2026-07-05T13:48:10.908Z"
+      },
+      {
+        "id": "telemetry_1783259290907_ab9gqunc",
+        "type": "trace",
+        "name": "workflow.demo.started",
+        "severity": "debug",
+        "value": null,
+        "unit": null,
+        "moduleId": "secretWorkflow",
+        "workflowId": null,
+        "traceId": "trace_1783259290907_csbq3k7w",
+        "metadata": {},
+        "createdAt": "2026-07-05T13:48:10.907Z"
+      },
+      {
+        "id": "telemetry_1783259290907_danphh7g",
+        "type": "metric",
+        "name": "cpu.load",
+        "severity": "info",
+        "value": 18,
+        "unit": null,
+        "moduleId": null,
+        "workflowId": null,
+        "traceId": null,
+        "metadata": {},
+        "createdAt": "2026-07-05T13:48:10.907Z"
+      }
+    ],
+    "latestTraces": [
+      {
+        "id": "trace_1783259290907_csbq3k7w",
+        "name": "workflow.demo",
+        "moduleId": "secretWorkflow",
+        "workflowId": null,
+        "startedAt": "2026-07-05T13:48:10.907Z",
+        "finishedAt": "2026-07-05T13:48:10.908Z",
+        "durationMs": 1,
+        "status": "completed",
+        "spans": [
+          {
+            "id": "span_1783259290907_90ksb4x0",
+            "name": "load.registry",
+            "startedAt": "2026-07-05T13:48:10.907Z",
+            "finishedAt": "2026-07-05T13:48:10.908Z",
+            "durationMs": 14,
+            "status": "completed",
+            "metadata": {}
+          },
+          {
+            "id": "span_1783259290908_glvsaujn",
+            "name": "load.certification",
+            "startedAt": "2026-07-05T13:48:10.908Z",
+            "finishedAt": "2026-07-05T13:48:10.908Z",
+            "durationMs": 9,
+            "status": "completed",
+            "metadata": {}
+          }
+        ],
+        "metadata": {}
+      }
+    ]
+  },
+  "recommendations": [
+    "Continue normal monitoring."
+  ]
+}
