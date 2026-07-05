@@ -1,0 +1,138 @@
+{
+  "generatedAt": "2026-07-05T14:16:03.348Z",
+  "title": "Secret Intelligence Evolution Roadmap",
+  "maturity": {
+    "score": 100,
+    "label": "world_class",
+    "technicalDebt": 0
+  },
+  "phases": {
+    "immediate": [
+      {
+        "id": "improvement_1783260963348_e4x37adp",
+        "order": 1,
+        "type": "missing_capability",
+        "capability": "secretState",
+        "domain": "architecture",
+        "priority": "high",
+        "reason": "Central runtime state and context memory.",
+        "score": 70,
+        "effort": "medium",
+        "status": "proposed"
+      }
+    ],
+    "next": [
+      {
+        "id": "improvement_1783260963348_rcriw8a2",
+        "order": 2,
+        "type": "missing_capability",
+        "capability": "secretKnowledgeGraph",
+        "domain": "architecture",
+        "priority": "medium",
+        "reason": "Graph relationships across modules, workflows, secrets, products, partners and incidents.",
+        "score": 40,
+        "effort": "low",
+        "status": "proposed"
+      },
+      {
+        "id": "improvement_1783260963348_r5jmdw53",
+        "order": 3,
+        "type": "missing_capability",
+        "capability": "secretSimulationLab",
+        "domain": "performance",
+        "priority": "medium",
+        "reason": "Safe sandbox for testing future workflows before production.",
+        "score": 40,
+        "effort": "low",
+        "status": "proposed"
+      },
+      {
+        "id": "improvement_1783260963348_1ezrcg8b",
+        "order": 4,
+        "type": "missing_capability",
+        "capability": "secretExplainability",
+        "domain": "developer_experience",
+        "priority": "medium",
+        "reason": "Human-readable explanation for decisions, failures, repairs and recommendations.",
+        "score": 40,
+        "effort": "low",
+        "status": "proposed"
+      },
+      {
+        "id": "improvement_1783260963348_ub8yj54l",
+        "order": 5,
+        "type": "missing_capability",
+        "capability": "secretPluginManager",
+        "domain": "architecture",
+        "priority": "medium",
+        "reason": "Extensible plugin loading and capability discovery layer.",
+        "score": 40,
+        "effort": "low",
+        "status": "proposed"
+      }
+    ],
+    "later": []
+  },
+  "backlog": [
+    {
+      "id": "improvement_1783260963348_e4x37adp",
+      "order": 1,
+      "type": "missing_capability",
+      "capability": "secretState",
+      "domain": "architecture",
+      "priority": "high",
+      "reason": "Central runtime state and context memory.",
+      "score": 70,
+      "effort": "medium",
+      "status": "proposed"
+    },
+    {
+      "id": "improvement_1783260963348_rcriw8a2",
+      "order": 2,
+      "type": "missing_capability",
+      "capability": "secretKnowledgeGraph",
+      "domain": "architecture",
+      "priority": "medium",
+      "reason": "Graph relationships across modules, workflows, secrets, products, partners and incidents.",
+      "score": 40,
+      "effort": "low",
+      "status": "proposed"
+    },
+    {
+      "id": "improvement_1783260963348_r5jmdw53",
+      "order": 3,
+      "type": "missing_capability",
+      "capability": "secretSimulationLab",
+      "domain": "performance",
+      "priority": "medium",
+      "reason": "Safe sandbox for testing future workflows before production.",
+      "score": 40,
+      "effort": "low",
+      "status": "proposed"
+    },
+    {
+      "id": "improvement_1783260963348_1ezrcg8b",
+      "order": 4,
+      "type": "missing_capability",
+      "capability": "secretExplainability",
+      "domain": "developer_experience",
+      "priority": "medium",
+      "reason": "Human-readable explanation for decisions, failures, repairs and recommendations.",
+      "score": 40,
+      "effort": "low",
+      "status": "proposed"
+    },
+    {
+      "id": "improvement_1783260963348_ub8yj54l",
+      "order": 5,
+      "type": "missing_capability",
+      "capability": "secretPluginManager",
+      "domain": "architecture",
+      "priority": "medium",
+      "reason": "Extensible plugin loading and capability discovery layer.",
+      "score": 40,
+      "effort": "low",
+      "status": "proposed"
+    }
+  ]
+}

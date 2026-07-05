@@ -53,5 +53,6 @@ module.exports = {
   secretRegistry: require('./secretIntelligenceRegistryManifestEngine'),
   secretCertification: require('./secretIntelligenceCertificationEngine'),
   secretHealing: require('./secretIntelligenceSelfHealingEngine'),
-  secretObservability: require('./secretIntelligenceObservabilityEngine')
+  secretObservability: require('./secretIntelligenceObservabilityEngine'),
+  secretEvolution: require('./secretIntelligenceEvolutionEngine')
 };
