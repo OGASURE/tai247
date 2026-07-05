@@ -1,0 +1,204 @@
+{
+  "generatedAt": "2026-07-05T15:01:25.573Z",
+  "title": "Secret Intelligence Knowledge Graph Dashboard",
+  "summary": {
+    "generatedAt": "2026-07-05T15:01:25.540Z",
+    "nodes": 358,
+    "edges": 369,
+    "byType": {
+      "system": 1,
+      "workflow": 1,
+      "module": 17,
+      "export": 17,
+      "installer": 17,
+      "tag": 17,
+      "capability": 288
+    },
+    "edgesByType": {
+      "related_to": 1,
+      "exports": 17,
+      "installed_by": 17,
+      "tagged_as": 17,
+      "provides": 288,
+      "depends_on": 29
+    }
+  },
+  "valid": true,
+  "issues": 0,
+  "latestHistory": [
+    {
+      "id": "kg_history_1783263685540_dgojfopa",
+      "action": "build_from_state",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "stateCount": 0
+    },
+    {
+      "id": "kg_history_1783263685540_wt31e0st",
+      "action": "build_from_registry",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "moduleCount": 17
+    },
+    {
+      "id": "kg_history_1783263685540_efr9mc5h",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretWorkflow->depends_on->module:secretPlanning",
+      "type": "depends_on",
+      "from": "module:secretWorkflow",
+      "to": "module:secretPlanning"
+    },
+    {
+      "id": "kg_history_1783263685540_d2n8v9uh",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretWorkflow->depends_on->module:secretOptimization",
+      "type": "depends_on",
+      "from": "module:secretWorkflow",
+      "to": "module:secretOptimization"
+    },
+    {
+      "id": "kg_history_1783263685540_cxl3b5yh",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretWorkflow->depends_on->module:secretPrediction",
+      "type": "depends_on",
+      "from": "module:secretWorkflow",
+      "to": "module:secretPrediction"
+    },
+    {
+      "id": "kg_history_1783263685540_j9fgt266",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretWorkflow->depends_on->module:secretExecutive",
+      "type": "depends_on",
+      "from": "module:secretWorkflow",
+      "to": "module:secretExecutive"
+    },
+    {
+      "id": "kg_history_1783263685540_2o9jrls9",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretWorkflow->depends_on->module:secretActions",
+      "type": "depends_on",
+      "from": "module:secretWorkflow",
+      "to": "module:secretActions"
+    },
+    {
+      "id": "kg_history_1783263685540_loaqi4bn",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretActions->depends_on->module:secretDelivery",
+      "type": "depends_on",
+      "from": "module:secretActions",
+      "to": "module:secretDelivery"
+    },
+    {
+      "id": "kg_history_1783263685540_suo1u3ls",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.540Z",
+      "edgeId": "module:secretActions->depends_on->module:secretChannels",
+      "type": "depends_on",
+      "from": "module:secretActions",
+      "to": "module:secretChannels"
+    },
+    {
+      "id": "kg_history_1783263685539_t7dvmwv2",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretActions->depends_on->module:secretWorkflow",
+      "type": "depends_on",
+      "from": "module:secretActions",
+      "to": "module:secretWorkflow"
+    },
+    {
+      "id": "kg_history_1783263685539_xqnjyerp",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretChannels->depends_on->module:secretDelivery",
+      "type": "depends_on",
+      "from": "module:secretChannels",
+      "to": "module:secretDelivery"
+    },
+    {
+      "id": "kg_history_1783263685539_ute4iyb7",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretDelivery->depends_on->module:secretExecutive",
+      "type": "depends_on",
+      "from": "module:secretDelivery",
+      "to": "module:secretExecutive"
+    },
+    {
+      "id": "kg_history_1783263685539_h879202n",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretExecutive->depends_on->module:secretMonitoring",
+      "type": "depends_on",
+      "from": "module:secretExecutive",
+      "to": "module:secretMonitoring"
+    },
+    {
+      "id": "kg_history_1783263685539_uqzv0ge5",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretExecutive->depends_on->module:secretScheduler",
+      "type": "depends_on",
+      "from": "module:secretExecutive",
+      "to": "module:secretScheduler"
+    },
+    {
+      "id": "kg_history_1783263685539_tlxf1nvm",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretScheduler->depends_on->module:secretMonitoring",
+      "type": "depends_on",
+      "from": "module:secretScheduler",
+      "to": "module:secretMonitoring"
+    },
+    {
+      "id": "kg_history_1783263685539_e5dwje8n",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretMonitoring->depends_on->module:secretAutonomous",
+      "type": "depends_on",
+      "from": "module:secretMonitoring",
+      "to": "module:secretAutonomous"
+    },
+    {
+      "id": "kg_history_1783263685539_15rff5s4",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretAutonomous->depends_on->module:secretPlanning",
+      "type": "depends_on",
+      "from": "module:secretAutonomous",
+      "to": "module:secretPlanning"
+    },
+    {
+      "id": "kg_history_1783263685539_ns0c2ao5",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretPlanning->depends_on->module:secretPolicy",
+      "type": "depends_on",
+      "from": "module:secretPlanning",
+      "to": "module:secretPolicy"
+    },
+    {
+      "id": "kg_history_1783263685539_9g11n30e",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretPlanning->depends_on->module:secretOptimization",
+      "type": "depends_on",
+      "from": "module:secretPlanning",
+      "to": "module:secretOptimization"
+    },
+    {
+      "id": "kg_history_1783263685539_wkf4jz0w",
+      "action": "upsert_edge",
+      "createdAt": "2026-07-05T15:01:25.539Z",
+      "edgeId": "module:secretOptimization->depends_on->module:secretPolicy",
+      "type": "depends_on",
+      "from": "module:secretOptimization",
+      "to": "module:secretPolicy"
+    }
+  ]
+}

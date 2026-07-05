@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-07-05T15:01:25.540Z",
+  "title": "Secret Intelligence Knowledge Graph",
+  "registryBuild": {
+    "generatedAt": "2026-07-05T15:01:25.540Z",
+    "modules": 17,
+    "nodes": 358,
+    "edges": 369
+  },
+  "stateBuild": {
+    "generatedAt": "2026-07-05T15:01:25.540Z",
+    "states": 0,
+    "nodes": 358,
+    "edges": 369
+  },
+  "summary": {
+    "generatedAt": "2026-07-05T15:01:25.540Z",
+    "nodes": 358,
+    "edges": 369,
+    "byType": {
+      "system": 1,
+      "workflow": 1,
+      "module": 17,
+      "export": 17,
+      "installer": 17,
+      "tag": 17,
+      "capability": 288
+    },
+    "edgesByType": {
+      "related_to": 1,
+      "exports": 17,
+      "installed_by": 17,
+      "tagged_as": 17,
+      "provides": 288,
+      "depends_on": 29
+    }
+  }
+}

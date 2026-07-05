@@ -55,5 +55,6 @@ module.exports = {
   secretHealing: require('./secretIntelligenceSelfHealingEngine'),
   secretObservability: require('./secretIntelligenceObservabilityEngine'),
   secretEvolution: require('./secretIntelligenceEvolutionEngine'),
-  secretState: require('./secretIntelligenceStateEngine')
+  secretState: require('./secretIntelligenceStateEngine'),
+  secretKnowledgeGraph: require('./secretIntelligenceKnowledgeGraphEngine')
 };
