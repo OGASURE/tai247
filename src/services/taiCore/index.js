@@ -36,5 +36,6 @@ module.exports = {
   aiProviders: require('./aiProviderNeutralityEngine'),
   copilotKernel: require('./copilotKernelEngine'),
   secretCopilot: require('./secretIntelligenceCopilotEngine'),
-  secretMemory: require('./secretIntelligenceMemoryEngine')
+  secretMemory: require('./secretIntelligenceMemoryEngine'),
+  secretReasoning: require('./secretIntelligenceReasoningEngine')
 };
