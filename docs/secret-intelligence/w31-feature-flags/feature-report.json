@@ -1,0 +1,1207 @@
+{
+  "engine": "secretIntelligenceFeatureFlagEngine",
+  "engineVersion": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "registryRevision": 14,
+  "checksum": "6338a7956b4a62616f0fc43e537fb9a19c0bab3bb298ff4b409576eadef2e1f2",
+  "initialized": true,
+  "title": "Secret Intelligence Feature Flag Registry Report",
+  "generatedAt": "2026-07-06T09:14:16.239Z",
+  "_revision": 14,
+  "purpose": "Centralized feature management system of the TAI Operating System.",
+  "architecture": {
+    "aiFirst": true,
+    "eventDriven": true,
+    "providerNeutral": true,
+    "modular": true,
+    "pluginBased": true,
+    "observable": true,
+    "explainable": true,
+    "extensible": true,
+    "multiTenant": true,
+    "countryAware": true,
+    "complianceAware": true,
+    "partnerReady": true,
+    "whiteLabelReady": true
+  },
+  "dashboard": {
+    "engine": "secretIntelligenceFeatureFlagEngine",
+    "engineVersion": "1.0.0",
+    "schemaVersion": "1.0.0",
+    "registryRevision": 14,
+    "checksum": "6338a7956b4a62616f0fc43e537fb9a19c0bab3bb298ff4b409576eadef2e1f2",
+    "initialized": true,
+    "generatedAt": "2026-07-06T09:14:16.238Z",
+    "_revision": 14,
+    "summary": {
+      "totalFeatures": 14,
+      "activeFeatures": 14,
+      "enabledFeatures": 14,
+      "certifiedFeatures": 11,
+      "archivedFeatures": 0,
+      "blockedFeatures": 0,
+      "categories": 7,
+      "strategies": 7,
+      "packages": 0,
+      "enabledCount": 14,
+      "disabledCount": 0,
+      "killSwitchCount": 2,
+      "partnerReadyCount": 14,
+      "whiteLabelReadyCount": 14,
+      "observableCount": 14,
+      "explainableCount": 14,
+      "evolvableCount": 14,
+      "brokenDependencies": 1,
+      "brokenExternalReferences": 0,
+      "circularDependencies": 0,
+      "orphanFeatures": 14,
+      "duplicateFeatures": 0
+    },
+    "breakdown": {
+      "byCategory": {
+        "ai": 4,
+        "business": 2,
+        "analytics": 1,
+        "automation": 2,
+        "partner": 2,
+        "core": 2,
+        "experimental": 1
+      },
+      "byStrategy": {
+        "percentage": 4,
+        "country": 1,
+        "beta": 3,
+        "partner": 2,
+        "global": 2,
+        "tenant": 1,
+        "emergency": 1
+      },
+      "byStatus": {
+        "active": 14
+      },
+      "byRuntimeStatus": {
+        "enabled": 14
+      },
+      "byCertificationLevel": {
+        "certified": 11,
+        "experimental": 3
+      },
+      "byPackage": {}
+    },
+    "health": {
+      "status": "warning",
+      "brokenDependencies": 1,
+      "brokenExternalReferences": 0,
+      "circularDependencies": 0,
+      "orphanFeatures": 14,
+      "duplicateFeatures": 0,
+      "enabledExecutionOrder": [
+        "flag_88a11c742d1f4a4f",
+        "flag_b8be6d1bb0934214",
+        "flag_64219934778a4328",
+        "flag_957968a92a1b4c71",
+        "flag_8ff64055bd2646f4",
+        "flag_dae3f95a9e254f5c",
+        "flag_3c3fc27a86794b94",
+        "flag_72cee224075c407e",
+        "flag_aac85e70b00247b0",
+        "flag_b2cc130a1bce4199",
+        "flag_cd4fa6b3e9d14028",
+        "flag_74f7fde203434199",
+        "flag_8e0404ab187c45c2",
+        "flag_7f19f25ef3134524"
+      ]
+    },
+    "topCategories": [
+      [
+        "ai",
+        4
+      ],
+      [
+        "business",
+        2
+      ],
+      [
+        "automation",
+        2
+      ],
+      [
+        "partner",
+        2
+      ],
+      [
+        "core",
+        2
+      ],
+      [
+        "analytics",
+        1
+      ],
+      [
+        "experimental",
+        1
+      ]
+    ],
+    "dependencies": {
+      "graph": {
+        "flag_88a11c742d1f4a4f": {
+          "id": "flag_88a11c742d1f4a4f",
+          "name": "AI_ROUTER_V2",
+          "slug": "ai-router-v2",
+          "category": "ai",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "percentage",
+          "featureEdges": [],
+          "externalReferences": [
+            "routing"
+          ],
+          "depth": 0,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "routing"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_b8be6d1bb0934214": {
+          "id": "flag_b8be6d1bb0934214",
+          "name": "MULTI_PROVIDER_AI",
+          "slug": "multi-provider-ai",
+          "category": "ai",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "country",
+          "featureEdges": [],
+          "externalReferences": [
+            "reasoning",
+            "operations-agent"
+          ],
+          "depth": 1,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "reasoning"
+          ],
+          "requiredAgents": [
+            "operations-agent"
+          ],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_64219934778a4328": {
+          "id": "flag_64219934778a4328",
+          "name": "WHATSAPP_BOOKINGS",
+          "slug": "whatsapp-bookings",
+          "category": "business",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "percentage",
+          "featureEdges": [],
+          "externalReferences": [
+            "whatsapp-sender"
+          ],
+          "depth": 2,
+          "certified": true,
+          "dependencies": [
+            "ai_router_v2"
+          ],
+          "requiredCapabilities": [],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [
+            "whatsapp-sender"
+          ],
+          "dependents": []
+        },
+        "flag_957968a92a1b4c71": {
+          "id": "flag_957968a92a1b4c71",
+          "name": "VOICE_INPUT",
+          "slug": "voice-input",
+          "category": "ai",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "experimental",
+          "rolloutStrategy": "beta",
+          "featureEdges": [],
+          "externalReferences": [
+            "speech-recognition",
+            "whisper"
+          ],
+          "depth": 3,
+          "certified": false,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "speech-recognition"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [
+            "whisper"
+          ],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_8ff64055bd2646f4": {
+          "id": "flag_8ff64055bd2646f4",
+          "name": "LEDGER_V2",
+          "slug": "ledger-v2",
+          "category": "business",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "partner",
+          "featureEdges": [],
+          "externalReferences": [
+            "ledger"
+          ],
+          "depth": 4,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "ledger"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [
+            "ledger"
+          ],
+          "dependents": []
+        },
+        "flag_dae3f95a9e254f5c": {
+          "id": "flag_dae3f95a9e254f5c",
+          "name": "QR_ANALYTICS_V2",
+          "slug": "qr-analytics-v2",
+          "category": "analytics",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "global",
+          "featureEdges": [],
+          "externalReferences": [
+            "qr-analytics-reader"
+          ],
+          "depth": 5,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [
+            "qr-analytics-reader"
+          ],
+          "dependents": []
+        },
+        "flag_3c3fc27a86794b94": {
+          "id": "flag_3c3fc27a86794b94",
+          "name": "CV_FACTORY",
+          "slug": "cv-factory",
+          "category": "automation",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "percentage",
+          "featureEdges": [],
+          "externalReferences": [
+            "cv-generation",
+            "cv-builder"
+          ],
+          "depth": 6,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "cv-generation"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [
+            "cv-builder"
+          ],
+          "dependents": []
+        },
+        "flag_72cee224075c407e": {
+          "id": "flag_72cee224075c407e",
+          "name": "BUSINESS_FACTORY",
+          "slug": "business-factory",
+          "category": "automation",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "experimental",
+          "rolloutStrategy": "beta",
+          "featureEdges": [],
+          "externalReferences": [
+            "business-factory",
+            "business-factory-agent"
+          ],
+          "depth": 7,
+          "certified": false,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "business-factory"
+          ],
+          "requiredAgents": [
+            "business-factory-agent"
+          ],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_aac85e70b00247b0": {
+          "id": "flag_aac85e70b00247b0",
+          "name": "PARTNER_PORTAL",
+          "slug": "partner-portal",
+          "category": "partner",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "tenant",
+          "featureEdges": [],
+          "externalReferences": [
+            "partner-os"
+          ],
+          "depth": 8,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "partner-os"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_b2cc130a1bce4199": {
+          "id": "flag_b2cc130a1bce4199",
+          "name": "WHITE_LABEL",
+          "slug": "white-label",
+          "category": "partner",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "partner",
+          "featureEdges": [],
+          "externalReferences": [],
+          "depth": 9,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_cd4fa6b3e9d14028": {
+          "id": "flag_cd4fa6b3e9d14028",
+          "name": "DISTRIBUTED_EXECUTION",
+          "slug": "distributed-execution",
+          "category": "core",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "percentage",
+          "featureEdges": [],
+          "externalReferences": [
+            "workflow-orchestration"
+          ],
+          "depth": 10,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "workflow-orchestration"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_74f7fde203434199": {
+          "id": "flag_74f7fde203434199",
+          "name": "MODEL_ROUTING",
+          "slug": "model-routing",
+          "category": "ai",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "global",
+          "featureEdges": [],
+          "externalReferences": [
+            "deepseek",
+            "groq",
+            "gemini"
+          ],
+          "depth": 11,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [
+            "deepseek",
+            "groq",
+            "gemini"
+          ],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_8e0404ab187c45c2": {
+          "id": "flag_8e0404ab187c45c2",
+          "name": "FEATURE_KILL_SWITCH",
+          "slug": "feature-kill-switch",
+          "category": "core",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "certified",
+          "rolloutStrategy": "emergency",
+          "featureEdges": [],
+          "externalReferences": [],
+          "depth": 12,
+          "certified": true,
+          "dependencies": [],
+          "requiredCapabilities": [],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        },
+        "flag_7f19f25ef3134524": {
+          "id": "flag_7f19f25ef3134524",
+          "name": "BETA_IMAGE_GENERATION",
+          "slug": "beta-image-generation",
+          "category": "experimental",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "experimental",
+          "rolloutStrategy": "beta",
+          "featureEdges": [],
+          "externalReferences": [
+            "image-generation",
+            "flux"
+          ],
+          "depth": 13,
+          "certified": false,
+          "dependencies": [],
+          "requiredCapabilities": [
+            "image-generation"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [
+            "flux"
+          ],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "dependents": []
+        }
+      },
+      "circular": []
+    },
+    "issues": {
+      "brokenDependencies": [
+        {
+          "feature": "flag_64219934778a4328",
+          "missingFeature": "ai_router_v2"
+        }
+      ],
+      "brokenExternalReferences": [],
+      "orphanFeatures": [
+        "flag_88a11c742d1f4a4f",
+        "flag_b8be6d1bb0934214",
+        "flag_64219934778a4328",
+        "flag_957968a92a1b4c71",
+        "flag_8ff64055bd2646f4",
+        "flag_dae3f95a9e254f5c",
+        "flag_3c3fc27a86794b94",
+        "flag_72cee224075c407e",
+        "flag_aac85e70b00247b0",
+        "flag_b2cc130a1bce4199",
+        "flag_cd4fa6b3e9d14028",
+        "flag_74f7fde203434199",
+        "flag_8e0404ab187c45c2",
+        "flag_7f19f25ef3134524"
+      ],
+      "duplicateFeatures": []
+    },
+    "auditSummary": {
+      "totalEntries": 14,
+      "lastEntry": {
+        "id": "audit_1783329256135_ituj",
+        "event": "feature.registered",
+        "featureId": "flag_7f19f25ef3134524",
+        "actor": "seed_initializer",
+        "details": {
+          "feature": {
+            "id": "flag_7f19f25ef3134524",
+            "slug": "beta-image-generation",
+            "name": "BETA_IMAGE_GENERATION",
+            "title": "Beta Image Generation",
+            "description": "Experimental image generation using AI",
+            "version": "1.0.0",
+            "category": "experimental",
+            "status": "active",
+            "runtimeStatus": "enabled",
+            "certificationLevel": "experimental",
+            "rolloutStrategy": "beta",
+            "owner": "tai-os",
+            "package": "",
+            "defaultState": false,
+            "currentState": false,
+            "rolloutPercentage": 100,
+            "priority": 40,
+            "killSwitch": false,
+            "countryRules": [],
+            "tenantRules": [],
+            "partnerRules": [],
+            "userRules": [],
+            "subscriptionRules": [],
+            "timeWindow": {},
+            "dependencies": [],
+            "requiredCapabilities": [
+              "image-generation"
+            ],
+            "requiredAgents": [],
+            "requiredPrompts": [],
+            "requiredModels": [
+              "flux"
+            ],
+            "requiredPolicies": [],
+            "requiredTools": [],
+            "conditions": {},
+            "evaluationExpression": "",
+            "metadata": {},
+            "tags": [
+              "image",
+              "experimental"
+            ],
+            "providerNeutral": true,
+            "identityFirst": true,
+            "eventDriven": true,
+            "channelAgnostic": true,
+            "partnerReady": true,
+            "whiteLabelReady": true,
+            "enterpriseReady": true,
+            "pluginReady": true,
+            "countryAware": true,
+            "complianceAware": true,
+            "observable": true,
+            "explainable": true,
+            "evolvable": true,
+            "certified": false,
+            "certifiedAt": null,
+            "certifiedBy": null,
+            "certificateId": null,
+            "createdAt": "2026-07-06T09:14:16.135Z",
+            "updatedAt": "2026-07-06T09:14:16.135Z"
+          }
+        },
+        "timestamp": "2026-07-06T09:14:16.135Z"
+      }
+    }
+  },
+  "dependencies": {
+    "graph": {
+      "flag_88a11c742d1f4a4f": {
+        "id": "flag_88a11c742d1f4a4f",
+        "name": "AI_ROUTER_V2",
+        "slug": "ai-router-v2",
+        "category": "ai",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "percentage",
+        "featureEdges": [],
+        "externalReferences": [
+          "routing"
+        ],
+        "depth": 0,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "routing"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_b8be6d1bb0934214": {
+        "id": "flag_b8be6d1bb0934214",
+        "name": "MULTI_PROVIDER_AI",
+        "slug": "multi-provider-ai",
+        "category": "ai",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "country",
+        "featureEdges": [],
+        "externalReferences": [
+          "reasoning",
+          "operations-agent"
+        ],
+        "depth": 1,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "reasoning"
+        ],
+        "requiredAgents": [
+          "operations-agent"
+        ],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_64219934778a4328": {
+        "id": "flag_64219934778a4328",
+        "name": "WHATSAPP_BOOKINGS",
+        "slug": "whatsapp-bookings",
+        "category": "business",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "percentage",
+        "featureEdges": [],
+        "externalReferences": [
+          "whatsapp-sender"
+        ],
+        "depth": 2,
+        "certified": true,
+        "dependencies": [
+          "ai_router_v2"
+        ],
+        "requiredCapabilities": [],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [
+          "whatsapp-sender"
+        ],
+        "dependents": []
+      },
+      "flag_957968a92a1b4c71": {
+        "id": "flag_957968a92a1b4c71",
+        "name": "VOICE_INPUT",
+        "slug": "voice-input",
+        "category": "ai",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "experimental",
+        "rolloutStrategy": "beta",
+        "featureEdges": [],
+        "externalReferences": [
+          "speech-recognition",
+          "whisper"
+        ],
+        "depth": 3,
+        "certified": false,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "speech-recognition"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [
+          "whisper"
+        ],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_8ff64055bd2646f4": {
+        "id": "flag_8ff64055bd2646f4",
+        "name": "LEDGER_V2",
+        "slug": "ledger-v2",
+        "category": "business",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "partner",
+        "featureEdges": [],
+        "externalReferences": [
+          "ledger"
+        ],
+        "depth": 4,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "ledger"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [
+          "ledger"
+        ],
+        "dependents": []
+      },
+      "flag_dae3f95a9e254f5c": {
+        "id": "flag_dae3f95a9e254f5c",
+        "name": "QR_ANALYTICS_V2",
+        "slug": "qr-analytics-v2",
+        "category": "analytics",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "global",
+        "featureEdges": [],
+        "externalReferences": [
+          "qr-analytics-reader"
+        ],
+        "depth": 5,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [
+          "qr-analytics-reader"
+        ],
+        "dependents": []
+      },
+      "flag_3c3fc27a86794b94": {
+        "id": "flag_3c3fc27a86794b94",
+        "name": "CV_FACTORY",
+        "slug": "cv-factory",
+        "category": "automation",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "percentage",
+        "featureEdges": [],
+        "externalReferences": [
+          "cv-generation",
+          "cv-builder"
+        ],
+        "depth": 6,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "cv-generation"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [
+          "cv-builder"
+        ],
+        "dependents": []
+      },
+      "flag_72cee224075c407e": {
+        "id": "flag_72cee224075c407e",
+        "name": "BUSINESS_FACTORY",
+        "slug": "business-factory",
+        "category": "automation",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "experimental",
+        "rolloutStrategy": "beta",
+        "featureEdges": [],
+        "externalReferences": [
+          "business-factory",
+          "business-factory-agent"
+        ],
+        "depth": 7,
+        "certified": false,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "business-factory"
+        ],
+        "requiredAgents": [
+          "business-factory-agent"
+        ],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_aac85e70b00247b0": {
+        "id": "flag_aac85e70b00247b0",
+        "name": "PARTNER_PORTAL",
+        "slug": "partner-portal",
+        "category": "partner",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "tenant",
+        "featureEdges": [],
+        "externalReferences": [
+          "partner-os"
+        ],
+        "depth": 8,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "partner-os"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_b2cc130a1bce4199": {
+        "id": "flag_b2cc130a1bce4199",
+        "name": "WHITE_LABEL",
+        "slug": "white-label",
+        "category": "partner",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "partner",
+        "featureEdges": [],
+        "externalReferences": [],
+        "depth": 9,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_cd4fa6b3e9d14028": {
+        "id": "flag_cd4fa6b3e9d14028",
+        "name": "DISTRIBUTED_EXECUTION",
+        "slug": "distributed-execution",
+        "category": "core",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "percentage",
+        "featureEdges": [],
+        "externalReferences": [
+          "workflow-orchestration"
+        ],
+        "depth": 10,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "workflow-orchestration"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_74f7fde203434199": {
+        "id": "flag_74f7fde203434199",
+        "name": "MODEL_ROUTING",
+        "slug": "model-routing",
+        "category": "ai",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "global",
+        "featureEdges": [],
+        "externalReferences": [
+          "deepseek",
+          "groq",
+          "gemini"
+        ],
+        "depth": 11,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [
+          "deepseek",
+          "groq",
+          "gemini"
+        ],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_8e0404ab187c45c2": {
+        "id": "flag_8e0404ab187c45c2",
+        "name": "FEATURE_KILL_SWITCH",
+        "slug": "feature-kill-switch",
+        "category": "core",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "certified",
+        "rolloutStrategy": "emergency",
+        "featureEdges": [],
+        "externalReferences": [],
+        "depth": 12,
+        "certified": true,
+        "dependencies": [],
+        "requiredCapabilities": [],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      },
+      "flag_7f19f25ef3134524": {
+        "id": "flag_7f19f25ef3134524",
+        "name": "BETA_IMAGE_GENERATION",
+        "slug": "beta-image-generation",
+        "category": "experimental",
+        "status": "active",
+        "runtimeStatus": "enabled",
+        "certificationLevel": "experimental",
+        "rolloutStrategy": "beta",
+        "featureEdges": [],
+        "externalReferences": [
+          "image-generation",
+          "flux"
+        ],
+        "depth": 13,
+        "certified": false,
+        "dependencies": [],
+        "requiredCapabilities": [
+          "image-generation"
+        ],
+        "requiredAgents": [],
+        "requiredPrompts": [],
+        "requiredModels": [
+          "flux"
+        ],
+        "requiredPolicies": [],
+        "requiredTools": [],
+        "dependents": []
+      }
+    }
+  },
+  "brokenDependencies": [
+    {
+      "feature": "flag_64219934778a4328",
+      "missingFeature": "ai_router_v2"
+    }
+  ],
+  "brokenExternalReferences": [],
+  "orphanFeatures": [
+    "flag_88a11c742d1f4a4f",
+    "flag_b8be6d1bb0934214",
+    "flag_64219934778a4328",
+    "flag_957968a92a1b4c71",
+    "flag_8ff64055bd2646f4",
+    "flag_dae3f95a9e254f5c",
+    "flag_3c3fc27a86794b94",
+    "flag_72cee224075c407e",
+    "flag_aac85e70b00247b0",
+    "flag_b2cc130a1bce4199",
+    "flag_cd4fa6b3e9d14028",
+    "flag_74f7fde203434199",
+    "flag_8e0404ab187c45c2",
+    "flag_7f19f25ef3134524"
+  ],
+  "duplicateFeatures": [],
+  "certification": {
+    "certified": 11
+  },
+  "rollout": {
+    "byStrategy": {
+      "percentage": 4,
+      "country": 1,
+      "beta": 3,
+      "partner": 2,
+      "global": 2,
+      "tenant": 1,
+      "emergency": 1
+    },
+    "enabled": 14,
+    "disabled": 0,
+    "killSwitch": 2
+  },
+  "statistics": {
+    "totalFeatures": 14,
+    "averageDependencies": 0,
+    "averageDependents": 0,
+    "enabledCount": 14,
+    "activeCount": 14,
+    "certifiedCount": 11,
+    "killSwitchCount": 2,
+    "partnerReadyCount": 14,
+    "whiteLabelReadyCount": 14,
+    "categories": 7,
+    "strategies": 7
+  },
+  "summary": {
+    "engine": "secretIntelligenceFeatureFlagEngine",
+    "engineVersion": "1.0.0",
+    "registryRevision": 14,
+    "initialized": true,
+    "generatedAt": "2026-07-06T09:14:16.238Z",
+    "total": 14,
+    "active": 14,
+    "enabled": 14,
+    "certified": 11,
+    "categories": 7,
+    "strategies": 7,
+    "packages": 0,
+    "health": "warning",
+    "circularDependencies": 0,
+    "brokenDependencies": 1,
+    "brokenExternalReferences": 0,
+    "partnerReady": 14,
+    "whiteLabelReady": 14,
+    "killSwitch": 2
+  },
+  "health": {
+    "status": "warning",
+    "checks": {
+      "circularDependencies": true,
+      "brokenDependencies": false,
+      "brokenExternalReferences": true,
+      "hasActiveFeatures": true,
+      "hasEnabledFeatures": true,
+      "hasCertifiedFeatures": true,
+      "partnerReady": true,
+      "whiteLabelReady": true,
+      "observable": true,
+      "explainable": true,
+      "evolvable": true,
+      "noOrphans": false,
+      "noDuplicates": true
+    },
+    "details": {
+      "brokenDependencies": 1,
+      "brokenExternalReferences": 0,
+      "circularDependencies": 0,
+      "orphanFeatures": 14,
+      "duplicateFeatures": 0,
+      "activeFeatures": 14,
+      "enabledFeatures": 14,
+      "certifiedFeatures": 11,
+      "killSwitchCount": 2
+    }
+  },
+  "audit": {
+    "totalEntries": 14,
+    "lastEntry": {
+      "id": "audit_1783329256135_ituj",
+      "event": "feature.registered",
+      "featureId": "flag_7f19f25ef3134524",
+      "actor": "seed_initializer",
+      "details": {
+        "feature": {
+          "id": "flag_7f19f25ef3134524",
+          "slug": "beta-image-generation",
+          "name": "BETA_IMAGE_GENERATION",
+          "title": "Beta Image Generation",
+          "description": "Experimental image generation using AI",
+          "version": "1.0.0",
+          "category": "experimental",
+          "status": "active",
+          "runtimeStatus": "enabled",
+          "certificationLevel": "experimental",
+          "rolloutStrategy": "beta",
+          "owner": "tai-os",
+          "package": "",
+          "defaultState": false,
+          "currentState": false,
+          "rolloutPercentage": 100,
+          "priority": 40,
+          "killSwitch": false,
+          "countryRules": [],
+          "tenantRules": [],
+          "partnerRules": [],
+          "userRules": [],
+          "subscriptionRules": [],
+          "timeWindow": {},
+          "dependencies": [],
+          "requiredCapabilities": [
+            "image-generation"
+          ],
+          "requiredAgents": [],
+          "requiredPrompts": [],
+          "requiredModels": [
+            "flux"
+          ],
+          "requiredPolicies": [],
+          "requiredTools": [],
+          "conditions": {},
+          "evaluationExpression": "",
+          "metadata": {},
+          "tags": [
+            "image",
+            "experimental"
+          ],
+          "providerNeutral": true,
+          "identityFirst": true,
+          "eventDriven": true,
+          "channelAgnostic": true,
+          "partnerReady": true,
+          "whiteLabelReady": true,
+          "enterpriseReady": true,
+          "pluginReady": true,
+          "countryAware": true,
+          "complianceAware": true,
+          "observable": true,
+          "explainable": true,
+          "evolvable": true,
+          "certified": false,
+          "certifiedAt": null,
+          "certifiedBy": null,
+          "certificateId": null,
+          "createdAt": "2026-07-06T09:14:16.135Z",
+          "updatedAt": "2026-07-06T09:14:16.135Z"
+        }
+      },
+      "timestamp": "2026-07-06T09:14:16.135Z"
+    }
+  },
+  "recommendations": [
+    "Register new feature flags as they become available",
+    "Monitor dependency health using the dependency graph",
+    "Resolve circular dependencies before deploying critical features",
+    "Ensure all features are observable and explainable",
+    "Mark features as partner-ready or white-label-ready where appropriate",
+    "Resolve orphan features by adding dependencies or removing them",
+    "Resolve duplicate features by merging or deprecating",
+    "Review certified features periodically to ensure they meet standards",
+    "Monitor runtime status to ensure critical features are enabled",
+    "Review audit log for unauthorized changes",
+    "Use killSwitch for emergency feature disablement",
+    "Review enable/disable logs for compliance"
+  ]
+}

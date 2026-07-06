@@ -3,6 +3,7 @@ const secretCapabilityRegistry = require('./secretIntelligenceCapabilityRegistry
 const secretToolRegistry = require('./secretIntelligenceToolRegistryEngine');
 const secretAgentRegistry = require('./secretIntelligenceAgentRegistryEngine');
 const secretPromptRegistry = require('./secretIntelligencePromptRegistryEngine');
+const secretFeatureFlagEngine = require('./secretIntelligenceFeatureFlagEngine');
 module.exports = {
   secretCapabilityRegistry,
   secretMarketplace,
