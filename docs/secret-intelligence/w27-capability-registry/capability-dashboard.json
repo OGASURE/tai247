@@ -1,0 +1,283 @@
+{
+  "engine": "secretIntelligenceCapabilityRegistryEngine",
+  "engineVersion": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "registryRevision": 8,
+  "initialized": true,
+  "generatedAt": "2026-07-06T02:38:06.042Z",
+  "summary": {
+    "totalCapabilities": 8,
+    "activeCapabilities": 8,
+    "certifiedCapabilities": 2,
+    "archivedCapabilities": 0,
+    "blockedCapabilities": 0,
+    "runningCapabilities": 8,
+    "categories": 4,
+    "channels": 4,
+    "countries": 0,
+    "providers": 0,
+    "packages": 0,
+    "partnerReadyCount": 8,
+    "whiteLabelReadyCount": 8,
+    "observableCount": 8,
+    "explainableCount": 8,
+    "evolvableCount": 8,
+    "circularDependencies": 0,
+    "brokenDependencies": 0,
+    "orphanCapabilities": 8,
+    "duplicateCapabilities": 0,
+    "maxDepth": 7
+  },
+  "breakdown": {
+    "byCategory": {
+      "product": 5,
+      "core": 1,
+      "intelligence": 1,
+      "workflow": 1
+    },
+    "byStatus": {
+      "active": 8
+    },
+    "byRuntimeStatus": {
+      "running": 8
+    },
+    "byChannel": {
+      "whatsapp": 6,
+      "telegram": 5,
+      "web": 6,
+      "api": 3
+    },
+    "byCountry": {},
+    "byProvider": {},
+    "byCompliance": {},
+    "byPackage": {}
+  },
+  "health": {
+    "status": "healthy",
+    "brokenDependencies": 0,
+    "circularDependencies": 0,
+    "orphanCapabilities": 8,
+    "duplicateCapabilities": 0,
+    "runningExecutionOrder": [
+      "cap_e0f19bbc91f04a38",
+      "cap_291c5ec26b0d4a79",
+      "cap_50dacb220a454313",
+      "cap_65d9a9d502454a00",
+      "cap_d0e5bf40bd81402a",
+      "cap_8b6220076f234a43",
+      "cap_06d8e44e40d840e8",
+      "cap_97ffb9d2a7494327"
+    ]
+  },
+  "topCategories": [
+    [
+      "product",
+      5
+    ],
+    [
+      "core",
+      1
+    ],
+    [
+      "intelligence",
+      1
+    ],
+    [
+      "workflow",
+      1
+    ]
+  ],
+  "dependencies": {
+    "graph": {
+      "cap_e0f19bbc91f04a38": {
+        "id": "cap_e0f19bbc91f04a38",
+        "name": "cv-generation",
+        "category": "product",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 0,
+        "parents": [],
+        "children": []
+      },
+      "cap_291c5ec26b0d4a79": {
+        "id": "cap_291c5ec26b0d4a79",
+        "name": "ledger",
+        "category": "product",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 1,
+        "parents": [],
+        "children": []
+      },
+      "cap_50dacb220a454313": {
+        "id": "cap_50dacb220a454313",
+        "name": "qr-analytics",
+        "category": "product",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 2,
+        "parents": [],
+        "children": []
+      },
+      "cap_65d9a9d502454a00": {
+        "id": "cap_65d9a9d502454a00",
+        "name": "receipt-generation",
+        "category": "product",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 3,
+        "parents": [],
+        "children": []
+      },
+      "cap_d0e5bf40bd81402a": {
+        "id": "cap_d0e5bf40bd81402a",
+        "name": "invoice-generation",
+        "category": "product",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 4,
+        "parents": [],
+        "children": []
+      },
+      "cap_8b6220076f234a43": {
+        "id": "cap_8b6220076f234a43",
+        "name": "identity-resolution",
+        "category": "core",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 5,
+        "parents": [],
+        "children": []
+      },
+      "cap_06d8e44e40d840e8": {
+        "id": "cap_06d8e44e40d840e8",
+        "name": "reasoning",
+        "category": "intelligence",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 6,
+        "parents": [],
+        "children": []
+      },
+      "cap_97ffb9d2a7494327": {
+        "id": "cap_97ffb9d2a7494327",
+        "name": "workflow-orchestration",
+        "category": "workflow",
+        "status": "active",
+        "runtimeStatus": "running",
+        "dependencies": [],
+        "dependents": [],
+        "depth": 7,
+        "parents": [],
+        "children": []
+      }
+    },
+    "circular": []
+  },
+  "issues": {
+    "brokenDependencies": [],
+    "orphanCapabilities": [
+      "cap_e0f19bbc91f04a38",
+      "cap_291c5ec26b0d4a79",
+      "cap_50dacb220a454313",
+      "cap_65d9a9d502454a00",
+      "cap_d0e5bf40bd81402a",
+      "cap_8b6220076f234a43",
+      "cap_06d8e44e40d840e8",
+      "cap_97ffb9d2a7494327"
+    ],
+    "duplicateCapabilities": []
+  },
+  "auditSummary": {
+    "totalEntries": 8,
+    "lastEntry": {
+      "id": "audit_1783305485955_fsw7",
+      "event": "capability.registered",
+      "capabilityId": "cap_97ffb9d2a7494327",
+      "actor": "seed_initializer",
+      "details": {
+        "capability": {
+          "id": "cap_97ffb9d2a7494327",
+          "name": "workflow-orchestration",
+          "title": "Workflow Orchestration",
+          "description": "Orchestrate multi-step workflows across capabilities.",
+          "version": "1.0.0",
+          "category": "workflow",
+          "status": "active",
+          "runtimeStatus": "running",
+          "package": "",
+          "engine": "tai-os",
+          "owner": "tai-os",
+          "certified": false,
+          "certifiedAt": null,
+          "certifiedBy": null,
+          "certificateId": null,
+          "certificateVersion": null,
+          "certificateHash": null,
+          "certificateIssuedAt": null,
+          "certificateExpiresAt": null,
+          "dependencies": [],
+          "dependents": [],
+          "channels": [
+            "api"
+          ],
+          "providers": [],
+          "countries": [],
+          "compliance": [],
+          "tags": [
+            "workflow",
+            "automation"
+          ],
+          "metadata": {},
+          "providerNeutral": true,
+          "identityFirst": true,
+          "eventDriven": true,
+          "channelAgnostic": true,
+          "partnerReady": true,
+          "whiteLabelReady": true,
+          "observable": true,
+          "metrics": {
+            "source": "secretObservabilityEngine",
+            "profile": "default"
+          },
+          "events": [],
+          "explainable": true,
+          "explanation": "Orchestrate complex workflows across multiple capabilities.",
+          "reasoning": "Core orchestration layer for AI products.",
+          "decisionTrace": {},
+          "evolvable": true,
+          "previousVersions": [],
+          "migrationHistory": [],
+          "deprecatedSince": null,
+          "replacementCapability": null,
+          "parents": [],
+          "children": [],
+          "relatedCapabilities": [],
+          "semanticLinks": {},
+          "supportsSimulation": false,
+          "supportsDryRun": false,
+          "simulationEngine": "secretSimulationLab",
+          "simulationProfile": "default",
+          "impactAssessment": {},
+          "createdAt": "2026-07-06T02:38:05.954Z",
+          "updatedAt": "2026-07-06T02:38:05.955Z"
+        }
+      },
+      "timestamp": "2026-07-06T02:38:05.955Z"
+    }
+  }
+}
