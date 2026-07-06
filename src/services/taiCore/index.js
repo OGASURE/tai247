@@ -1,5 +1,6 @@
 const secretMarketplace = require('./secretIntelligenceMarketplaceEngine');
 const secretCapabilityRegistry = require('./secretIntelligenceCapabilityRegistryEngine');
+const secretToolRegistry = require('./secretIntelligenceToolRegistryEngine');
 module.exports = {
   secretCapabilityRegistry,
   secretMarketplace,
