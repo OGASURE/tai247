@@ -71,3 +71,4 @@ backups/\n# Generated QR platform artifacts\npublic/qrcodes/*.png\n@google/\n
 backups/
 public/qrcodes/
 @google/
+.env
